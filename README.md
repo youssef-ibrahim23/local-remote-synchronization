@@ -84,7 +84,7 @@ the Core — never the other way around.
   - `local_remote_rest`: Generic HTTP REST push adapter (`RestRemoteSyncAdapter`, `RestEntityConfig`), sending `Idempotency-Key` and optional `If-Match` headers.
   - `local_remote_supabase`: Supabase PostgREST push adapter (`SupabaseRemoteSyncAdapter`, `SupabaseTableConfig`).
   - `local_remote_firestore`: Cloud Firestore push adapter (`FirestoreRemoteSyncAdapter`, `FirestoreEntityConfig`).
-  - `local_remote_graphql`: Generic GraphQL mutation push adapter (`GraphqlRemoteSyncAdapter`, `GraphqlEntityConfig`).
+  - `local_remote_graphql`: Generic GraphQL mutation push adapter (`GraphQLRemoteSyncAdapter`, `GraphQLEntityConfig`).
 
 - **Reference Flutter application** (`examples/basic_offline_first_app`):
   - Demonstrates local-first Todo CRUD with atomic Sqflite transactions (`TodoRepository`), `SyncEngine` lifecycle management (`AppInitializer`), `ConnectivityPlusProvider`, `RestRemoteSyncAdapter` configuration, manual `syncNow()`, and reactive sync status/error reporting.
@@ -178,6 +178,15 @@ melos test
 ```bash
 melos format:fix
 ```
+
+---
+
+## Publishing
+
+All packages under `packages/` are published to pub.dev as the
+`local_remote_*` family; the Core is released first and adapters follow.
+See [docs/publishing.md](docs/publishing.md) for the strategy, release
+order, and pre-publish checklist.
 
 ---
 

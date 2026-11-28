@@ -129,10 +129,8 @@ void main() {
         throwsUnsupportedError,
       );
       expect(
-        () =>
-            ((mutation.payload!['items'] as List<Object?>)[1]
-                    as Map<String, dynamic>)['sku'] =
-                'B',
+        () => ((mutation.payload!['items'] as List<Object?>)[1]
+            as Map<String, dynamic>)['sku'] = 'B',
         throwsUnsupportedError,
       );
       expect(

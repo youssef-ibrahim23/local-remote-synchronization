@@ -28,13 +28,13 @@ final class SyncOperation {
     this.sequenceNumber,
     DateTime? nextRetryAt,
     this.lastError,
-  }) : createdAt = createdAt.toUtc(),
-       occurredAt = occurredAt?.toUtc(),
-       payload = payload == null
-           ? null
-           : deepFreezeMap(payload, fieldName: 'payload'),
-       metadata = deepFreezeMap(metadata, fieldName: 'metadata'),
-       nextRetryAt = nextRetryAt?.toUtc() {
+  })  : createdAt = createdAt.toUtc(),
+        occurredAt = occurredAt?.toUtc(),
+        payload = payload == null
+            ? null
+            : deepFreezeMap(payload, fieldName: 'payload'),
+        metadata = deepFreezeMap(metadata, fieldName: 'metadata'),
+        nextRetryAt = nextRetryAt?.toUtc() {
     if (operationId.trim().isEmpty) {
       throw ArgumentError.value(
         operationId,
@@ -209,20 +209,24 @@ final class SyncOperation {
       createdAt: DateTime.parse(rawCreatedAt).toUtc(),
       occurredAt: rawOccurredAt == null
           ? null
-          : DateTime.parse(rawOccurredAt).toUtc(),
-      payload: rawPayload == null ? null : _castStringKeyMap(rawPayload),
+          : DateTime.parse(rawOccurredAt as String).toUtc(),
+      payload: rawPayload == null
+          ? null
+          : _castStringKeyMap(rawPayload as Map<Object?, Object?>),
       metadata: rawMetadata == null
           ? const <String, dynamic>{}
-          : _castStringKeyMap(rawMetadata),
+          : _castStringKeyMap(rawMetadata as Map<Object?, Object?>),
       status: status,
       attemptCount: rawAttemptCount,
-      sequenceNumber: rawSequenceNumber,
+      sequenceNumber: rawSequenceNumber as int?,
       nextRetryAt: rawNextRetryAt == null
           ? null
-          : DateTime.parse(rawNextRetryAt).toUtc(),
+          : DateTime.parse(rawNextRetryAt as String).toUtc(),
       lastError: rawLastError == null
           ? null
-          : SyncError.fromJson(_castStringKeyMap(rawLastError)),
+          : SyncError.fromJson(
+              _castStringKeyMap(rawLastError as Map<Object?, Object?>),
+            ),
     );
   }
 
@@ -298,42 +302,44 @@ final class SyncOperation {
     bool clearNextRetryAt = false,
     SyncError? lastError,
     bool clearLastError = false,
-  }) => SyncOperation(
-    operationId: operationId,
-    idempotencyKey: idempotencyKey,
-    entityType: entityType,
-    entityId: entityId,
-    type: type,
-    createdAt: createdAt,
-    occurredAt: occurredAt,
-    payload: payload,
-    metadata: metadata,
-    status: status ?? this.status,
-    attemptCount: attemptCount ?? this.attemptCount,
-    sequenceNumber: clearSequenceNumber
-        ? null
-        : (sequenceNumber ?? this.sequenceNumber),
-    nextRetryAt: clearNextRetryAt ? null : (nextRetryAt ?? this.nextRetryAt),
-    lastError: clearLastError ? null : (lastError ?? this.lastError),
-  );
+  }) =>
+      SyncOperation(
+        operationId: operationId,
+        idempotencyKey: idempotencyKey,
+        entityType: entityType,
+        entityId: entityId,
+        type: type,
+        createdAt: createdAt,
+        occurredAt: occurredAt,
+        payload: payload,
+        metadata: metadata,
+        status: status ?? this.status,
+        attemptCount: attemptCount ?? this.attemptCount,
+        sequenceNumber: clearSequenceNumber
+            ? null
+            : (sequenceNumber ?? this.sequenceNumber),
+        nextRetryAt:
+            clearNextRetryAt ? null : (nextRetryAt ?? this.nextRetryAt),
+        lastError: clearLastError ? null : (lastError ?? this.lastError),
+      );
 
   /// Serializes this [SyncOperation] to a JSON-compatible map.
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'operationId': operationId,
-    'idempotencyKey': idempotencyKey,
-    'entityType': entityType,
-    'entityId': entityId,
-    'type': type.name,
-    'payload': payload,
-    'metadata': metadata,
-    'status': status.name,
-    'attemptCount': attemptCount,
-    'createdAt': createdAt.toIso8601String(),
-    if (occurredAt != null) 'occurredAt': occurredAt!.toIso8601String(),
-    if (sequenceNumber != null) 'sequenceNumber': sequenceNumber,
-    if (nextRetryAt != null) 'nextRetryAt': nextRetryAt!.toIso8601String(),
-    if (lastError != null) 'lastError': lastError!.toJson(),
-  };
+        'operationId': operationId,
+        'idempotencyKey': idempotencyKey,
+        'entityType': entityType,
+        'entityId': entityId,
+        'type': type.name,
+        'payload': payload,
+        'metadata': metadata,
+        'status': status.name,
+        'attemptCount': attemptCount,
+        'createdAt': createdAt.toIso8601String(),
+        if (occurredAt != null) 'occurredAt': occurredAt!.toIso8601String(),
+        if (sequenceNumber != null) 'sequenceNumber': sequenceNumber,
+        if (nextRetryAt != null) 'nextRetryAt': nextRetryAt!.toIso8601String(),
+        if (lastError != null) 'lastError': lastError!.toJson(),
+      };
 
   @override
   bool operator ==(Object other) =>
@@ -357,19 +363,19 @@ final class SyncOperation {
 
   @override
   int get hashCode => Object.hash(
-    operationId,
-    idempotencyKey,
-    entityType,
-    entityId,
-    type,
-    _equality.hash(payload),
-    _equality.hash(metadata),
-    status,
-    attemptCount,
-    createdAt,
-    occurredAt,
-    sequenceNumber,
-    nextRetryAt,
-    lastError,
-  );
+        operationId,
+        idempotencyKey,
+        entityType,
+        entityId,
+        type,
+        _equality.hash(payload),
+        _equality.hash(metadata),
+        status,
+        attemptCount,
+        createdAt,
+        occurredAt,
+        sequenceNumber,
+        nextRetryAt,
+        lastError,
+      );
 }

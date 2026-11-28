@@ -1,6 +1,6 @@
 # Changelog — local_remote_graphql
 
-## [Unreleased]
+## [0.1.0]
 
 ### Added
 
@@ -29,3 +29,12 @@
   available to variables builders but is not injected automatically —
   applications must include it explicitly when backend idempotency is
   required.
+- Mutation variables are validated as JSON-compatible before any request
+  is sent: arbitrary objects, non-`String` map keys, `NaN`/`±Infinity`,
+  and unsupported nested values produce a non-retryable `validation`
+  failure with the offending variable path.
+- Circular references in mutation variables are rejected with a
+  non-retryable `validation` failure; detection is strictly
+  identity-based (`HashSet.identity`) so equal-but-not-identical
+  containers are not falsely flagged, while shared non-circular
+  references remain valid.

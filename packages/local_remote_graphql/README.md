@@ -29,6 +29,17 @@ GraphQL client lifecycle.
 
 ---
 
+## Installation
+
+```yaml
+dependencies:
+  local_remote_graphql: ^0.1.0
+```
+
+The core package (`local_remote_synchronization: ^0.1.0`) is added
+transitively. For monorepo development, use a `path` dependency or
+`melos bootstrap`.
+
 ## Dependencies
 
 Pure Dart — no Flutter SDK dependency. Runtime dependencies:

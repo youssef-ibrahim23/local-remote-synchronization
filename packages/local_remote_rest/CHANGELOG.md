@@ -1,6 +1,6 @@
 # Changelog — local_remote_rest
 
-## [Unreleased]
+## [0.1.0]
 
 ### Added
 

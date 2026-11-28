@@ -29,11 +29,12 @@ back into Core `SyncResult` values.
 
 ```yaml
 dependencies:
-  local_remote_rest:
-    path: ../local_remote_rest # or your pubspec path/git source
-  local_remote_synchronization:
-    path: ../local_remote_synchronization
+  local_remote_rest: ^0.1.0
 ```
+
+The core package (`local_remote_synchronization: ^0.1.0`) is added
+transitively. For monorepo development, use a `path` dependency or
+`melos bootstrap`.
 
 ---
 

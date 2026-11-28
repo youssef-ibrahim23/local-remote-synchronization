@@ -363,6 +363,9 @@ void main() {
 
       await engine.start();
       final report = await engine.syncNow();
+      // Broadcast conflict events are delivered asynchronously; yield to
+      // the event loop so pending deliveries reach the listener.
+      await Future<void>.delayed(Duration.zero);
 
       expect(report.conflicted, 3);
       expect(report.deadLettered, 3);

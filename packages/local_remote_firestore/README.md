@@ -27,6 +27,17 @@ retries, or manage Firebase initialization or authentication.
 
 ---
 
+## Installation
+
+```yaml
+dependencies:
+  local_remote_firestore: ^0.1.0
+```
+
+The core package (`local_remote_synchronization: ^0.1.0`) is added
+transitively. For monorepo development, use a `path` dependency or
+`melos bootstrap`.
+
 ## Initialization
 
 The **application owns** Firebase initialization and the `FirebaseFirestore`

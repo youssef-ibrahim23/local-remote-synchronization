@@ -24,11 +24,12 @@ A durable outbox adapter for the **local_remote_synchronization** core package, 
 
 ```yaml
 dependencies:
-  local_remote_hive:
-    path: packages/local_remote_hive  # or from pub.dev when released
+  local_remote_hive: ^0.1.0
 ```
 
-The core package is added transitively via the path dependency.
+The core package (`local_remote_synchronization: ^0.1.0`) is added
+transitively. For monorepo development, use a `path` dependency or
+`melos bootstrap`.
 
 ## Usage
 

@@ -25,9 +25,12 @@ outbox, and does not initialize Supabase — your application owns the
 
 ```yaml
 dependencies:
-  local_remote_supabase:
-    path: ../local_remote_supabase # or hosted version
+  local_remote_supabase: ^0.1.0
 ```
+
+The core package (`local_remote_synchronization: ^0.1.0`) is added
+transitively. For monorepo development, use a `path` dependency or
+`melos bootstrap`.
 
 ```dart
 import 'package:local_remote_supabase/local_remote_supabase.dart';

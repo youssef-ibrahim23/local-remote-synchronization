@@ -73,8 +73,8 @@ final class SyncError {
       isRetryable: rawIsRetryable,
       retryAfter: rawRetryAfterMs == null
           ? null
-          : Duration(milliseconds: rawRetryAfterMs),
-      statusCode: rawStatusCode,
+          : Duration(milliseconds: rawRetryAfterMs as int),
+      statusCode: rawStatusCode as int?,
     );
   }
 
@@ -101,12 +101,12 @@ final class SyncError {
 
   /// Serializes persistable error fields to a JSON map.
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'code': code.name,
-    'message': message,
-    'isRetryable': isRetryable,
-    if (retryAfter != null) 'retryAfterMs': retryAfter!.inMilliseconds,
-    if (statusCode != null) 'statusCode': statusCode,
-  };
+        'code': code.name,
+        'message': message,
+        'isRetryable': isRetryable,
+        if (retryAfter != null) 'retryAfterMs': retryAfter!.inMilliseconds,
+        if (statusCode != null) 'statusCode': statusCode,
+      };
 
   @override
   bool operator ==(Object other) =>

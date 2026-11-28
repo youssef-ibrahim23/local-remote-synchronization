@@ -128,14 +128,13 @@ background/OS-level scheduling.
 
 ## Installation
 
-This package is not yet published on pub.dev.
-Add it via local path dependency during development:
-
 ```yaml
 dependencies:
-  local_remote_synchronization:
-    path: ../local_remote_synchronization
+  local_remote_synchronization: ^0.1.0
 ```
+
+For monorepo development, use a `path` dependency or `melos bootstrap`
+instead.
 
 ---
 

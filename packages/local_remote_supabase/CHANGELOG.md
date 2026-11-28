@@ -1,6 +1,6 @@
 # Changelog — local_remote_supabase
 
-## [Unreleased]
+## [0.1.0]
 
 ### Added
 

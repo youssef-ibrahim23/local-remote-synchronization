@@ -141,9 +141,10 @@ dependencies:
 ### Conflict Handling
 
 When the backend signals a conflict (e.g., HTTP 409, Firestore precondition
-failed), the adapter must return a `SyncResult` with status
-`SyncResultStatus.conflict` and include the remote snapshot in the result
-payload. The Core's `ConflictResolver` will then decide how to proceed.
+failed), the adapter must return a `SyncConflict` result including the
+remote snapshot and remote version. The Core engine persists the operation
+as `deadLetter` and surfaces it via `SyncEngine.conflicts`
+(`SyncConflictEvent`); conflict resolution is left to the application.
 
 ### Error Mapping
 
@@ -157,13 +158,12 @@ Do not let raw backend exceptions leak out of the adapter.
 Once implemented, wire your adapter into the `SyncEngine` during app startup:
 
 ```dart
-// Pseudocode — API not yet finalised
 final engine = SyncEngine(
-  localAdapter: MySqfliteStorageAdapter(database: db),
-  remoteAdapter: MySupabaseRemoteAdapter(client: supabase),
-  connectivityProvider: MyConnectivityProvider(),
+  localStorage: MySqfliteStorageAdapter(database: db),
+  remoteSync: MySupabaseRemoteAdapter(client: supabase),
+  connectivity: MyConnectivityProvider(),
+  config: SyncEngineConfig(),
   retryPolicy: ExponentialBackoffRetryPolicy(),
-  conflictResolver: LastWriteWinsConflictResolver(),
 );
 await engine.start();
 ```
@@ -186,7 +186,8 @@ await engine.start();
 - Use a mock or fake backend client (e.g., `mocktail`, `fake_cloud_firestore`).
 - Test all `SyncOperationType` values.
 - Test conflict response handling — fake a 409 / precondition-failed response
-  and verify the returned `SyncResult.status == SyncResultStatus.conflict`.
+  and verify the returned `SyncResult` is a `SyncConflict` with the remote
+  snapshot.
 - Test error mapping — fake a network error and verify `SyncError` is returned
   with the correct `SyncErrorCode`.
 

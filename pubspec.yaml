@@ -11,3 +11,4 @@ workspace:
   - packages/local_remote_hive
   - packages/local_remote_rest
   - packages/local_remote_supabase
+  - examples/basic_offline_first_app

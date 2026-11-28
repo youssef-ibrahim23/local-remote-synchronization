@@ -7,15 +7,15 @@ version: 0.1.0
 homepage: https://github.com/youssef-ibrahim23/local-remote-synchronization
 repository: https://github.com/youssef-ibrahim23/local-remote-synchronization
 issue_tracker: https://github.com/youssef-ibrahim23/local-remote-synchronization/issues
-publish_to: none
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.5.0 <4.0.0"
   flutter: ">=3.19.0"
 
+resolution: workspace
+
 dependencies:
-  local_remote_synchronization:
-    path: ../local_remote_synchronization
+  local_remote_synchronization: ^0.1.0
   http: ^1.5.0
 
 dev_dependencies:
