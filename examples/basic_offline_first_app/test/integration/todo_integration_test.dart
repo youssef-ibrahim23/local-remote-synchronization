@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:basic_offline_first_app/data/todo_repository.dart';
 import 'package:basic_offline_first_app/domain/todo.dart';
-import 'package:basic_offline_first_app/sync/todo_rest_config.dart';
+import 'package:basic_offline_first_app/sync/todo_firestore_config.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_remote_sqflite/local_remote_sqflite.dart';
 import 'package:local_remote_synchronization/local_remote_synchronization.dart';
@@ -361,79 +361,94 @@ void main() {
     });
   });
 
-  // ─── G. REST adapter end-to-end ──────────────────────────────────────────
+  // ─── G. Firestore adapter end-to-end ─────────────────────────────────────
 
-  group('G. REST adapter end-to-end', () {
+  group('G. Firestore adapter end-to-end', () {
     test(
-        'SyncEngine pushes create operation through configured '
-        'RestRemoteSyncAdapter to local test server', () async {
-      final receivedRequests = <({
-        String method,
-        String path,
-        String body,
-        String? idempotencyKey
-      })>[];
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(server.close);
+        'create pushes the todo document and ledger entry, then the engine '
+        'marks the operation succeeded', () async {
+      final h = await _FirestoreHarness.open();
+      addTearDown(h.dispose);
 
-      server.listen((request) async {
-        final body = await utf8.decoder.bind(request).join();
-        receivedRequests.add((
-          method: request.method,
-          path: request.uri.path,
-          body: body,
-          idempotencyKey: request.headers.value('Idempotency-Key'),
-        ));
-        request.response.statusCode = HttpStatus.created;
-        await request.response.close();
-      });
+      const todo = Todo(id: 'fs-1', title: 'Firestore item');
+      await h.repo.create(todo);
 
-      final db = await _openDb();
-      final storage = SqfliteLocalStorageAdapter(database: db);
-      await storage.ensureInitialized();
-      final repo = TodoRepository(database: db, storageAdapter: storage);
-      final restAdapter = buildRestAdapter(
-        baseUrl: 'http://127.0.0.1:${server.port}',
-      );
-      final engine = SyncEngine(
-        localStorage: storage,
-        remoteSync: restAdapter,
-        connectivity: _AlwaysOnline(),
-        config: SyncEngineConfig(
-          syncOnStart: false,
-          syncOnConnectivityRestore: false,
-        ),
-      );
-      addTearDown(() async {
-        await engine.dispose();
-        restAdapter.close();
-        await storage.dispose();
-        await db.close();
-      });
-
-      const todo = Todo(id: 'rest-1', title: 'REST end-to-end');
-      final op = await repo.create(todo);
-
-      await engine.start();
-      final report = await engine.syncNow();
+      await h.engine.start();
+      final report = await h.engine.syncNow();
 
       expect(report.succeeded, 1);
       expect(report.failed, 0);
-      expect(
-          await db
-              .rawQuery('SELECT COUNT(*) AS count FROM sync_outbox')
-              .then((r) => Sqflite.firstIntValue(r) ?? 0),
-          0);
+      expect(report.cycleError, isNull);
+      expect(await h.outboxCount(), 0);
 
-      expect(receivedRequests, hasLength(1));
-      final req = receivedRequests.single;
-      expect(req.method, 'POST');
-      expect(req.path, '/todos');
-      expect(req.idempotencyKey, op.idempotencyKey);
-      final decoded = jsonDecode(req.body) as Map<String, dynamic>;
-      expect(decoded['id'], 'rest-1');
-      expect(decoded['title'], 'REST end-to-end');
-      expect(decoded['completed'], false);
+      // The Firestore document ID is the Todo's entityId.
+      final doc = await h.firestore.collection('todos').doc('fs-1').get();
+      expect(doc.exists, isTrue);
+      final data = doc.data()!;
+      expect(data['id'], 'fs-1');
+      expect(data['title'], 'Firestore item');
+      expect(data['completed'], false);
+
+      // The idempotency ledger recorded the applied operation.
+      final ledger = await h.firestore.collection('_sync_operations').get();
+      expect(ledger.docs, hasLength(1));
+      expect(ledger.docs.single.id, startsWith('op_'));
+      final ledgerData = ledger.docs.single.data();
+      expect(ledgerData['entityId'], 'fs-1');
+      expect(ledgerData['entityType'], 'todos');
+      expect(ledgerData['operationType'], 'create');
+      expect(ledgerData['status'], 'applied');
+    });
+
+    test('update changes the expected remote document fields', () async {
+      final h = await _FirestoreHarness.open();
+      addTearDown(h.dispose);
+
+      const todo = Todo(id: 'fs-upd', title: 'Original');
+      await h.repo.create(todo);
+
+      await h.engine.start();
+      await h.engine.syncNow();
+
+      final updated = todo.copyWith(title: 'Updated', completed: true);
+      await h.repo.update(updated);
+      final report = await h.engine.syncNow();
+
+      expect(report.succeeded, 1);
+
+      final data =
+          (await h.firestore.collection('todos').doc('fs-upd').get()).data()!;
+      expect(data['title'], 'Updated');
+      expect(data['completed'], true);
+      expect(data['id'], 'fs-upd');
+
+      // One ledger entry per applied operation (create + update).
+      final ledger = await h.firestore.collection('_sync_operations').get();
+      expect(ledger.docs, hasLength(2));
+    });
+
+    test('delete removes the Firestore document', () async {
+      final h = await _FirestoreHarness.open();
+      addTearDown(h.dispose);
+
+      const todo = Todo(id: 'fs-del', title: 'To delete');
+      await h.repo.create(todo);
+
+      await h.engine.start();
+      await h.engine.syncNow();
+      expect(
+        (await h.firestore.collection('todos').doc('fs-del').get()).exists,
+        isTrue,
+      );
+
+      await h.repo.delete('fs-del');
+      final report = await h.engine.syncNow();
+
+      expect(report.succeeded, 1);
+      expect(
+        (await h.firestore.collection('todos').doc('fs-del').get()).exists,
+        isFalse,
+      );
     });
   });
 }
@@ -481,6 +496,61 @@ final class _Harness {
       clock: _clock,
     );
   }
+
+  Future<void> dispose() async {
+    await engine.dispose();
+    await storage.dispose();
+    await db.close();
+  }
+
+  Future<int> outboxCount() async {
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS count FROM sync_outbox',
+    );
+    return Sqflite.firstIntValue(rows) ?? 0;
+  }
+}
+
+/// Harness wiring real SQLite, the real Firestore adapter over a
+/// [FakeFirebaseFirestore], and the [SyncEngine].
+final class _FirestoreHarness {
+  _FirestoreHarness({
+    required this.db,
+    required this.storage,
+    required this.repo,
+    required this.firestore,
+    required this.engine,
+  });
+
+  static Future<_FirestoreHarness> open() async {
+    final db = await _openDb();
+    final storage = SqfliteLocalStorageAdapter(database: db);
+    await storage.ensureInitialized();
+    final repo = TodoRepository(database: db, storageAdapter: storage);
+    final firestore = FakeFirebaseFirestore();
+    final engine = SyncEngine(
+      localStorage: storage,
+      remoteSync: buildFirestoreAdapter(firestore: firestore),
+      connectivity: _AlwaysOnline(),
+      config: SyncEngineConfig(
+        syncOnStart: false,
+        syncOnConnectivityRestore: false,
+      ),
+    );
+    return _FirestoreHarness(
+      db: db,
+      storage: storage,
+      repo: repo,
+      firestore: firestore,
+      engine: engine,
+    );
+  }
+
+  final Database db;
+  final SqfliteLocalStorageAdapter storage;
+  final TodoRepository repo;
+  final FakeFirebaseFirestore firestore;
+  final SyncEngine engine;
 
   Future<void> dispose() async {
     await engine.dispose();

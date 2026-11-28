@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
-import 'package:http/http.dart' as http;
-import 'package:local_remote_rest/local_remote_rest.dart';
+import 'package:local_remote_firestore/local_remote_firestore.dart';
 import 'package:local_remote_sqflite/local_remote_sqflite.dart';
 import 'package:local_remote_synchronization/local_remote_synchronization.dart';
 import 'package:sqflite/sqflite.dart';
@@ -10,7 +11,7 @@ import 'package:sqflite/sqflite.dart';
 import '../data/todo_repository.dart';
 import '../state/todo_app_state.dart';
 import '../sync/connectivity_plus_provider.dart';
-import '../sync/todo_rest_config.dart';
+import '../sync/todo_firestore_config.dart';
 
 enum _InitState {
   idle,
@@ -44,29 +45,30 @@ final class AppInitializer {
     Future<Database> Function()? openDb,
     SqfliteLocalStorageAdapter Function(Database db)? createStorageAdapter,
     ConnectivityProvider Function()? createConnectivityProvider,
-    RestRemoteSyncAdapter Function(String baseUrl)? createRemoteAdapter,
-    http.Client? httpClient,
+    Future<FirebaseFirestore> Function()? initializeFirestore,
+    FirestoreRemoteSyncAdapter Function(FirebaseFirestore firestore)?
+        createRemoteAdapter,
     SyncEngineConfig? syncConfig,
     RetryPolicy? retryPolicy,
   })  : _openDb = openDb,
         _createStorageAdapter = createStorageAdapter,
         _createConnectivityProvider = createConnectivityProvider,
+        _initializeFirestore = initializeFirestore,
         _createRemoteAdapter = createRemoteAdapter,
-        _httpClient = httpClient,
         _syncConfig = syncConfig,
         _retryPolicy = retryPolicy;
 
   final Future<Database> Function()? _openDb;
   final SqfliteLocalStorageAdapter Function(Database db)? _createStorageAdapter;
   final ConnectivityProvider Function()? _createConnectivityProvider;
-  final RestRemoteSyncAdapter Function(String baseUrl)? _createRemoteAdapter;
-  final http.Client? _httpClient;
+  final Future<FirebaseFirestore> Function()? _initializeFirestore;
+  final FirestoreRemoteSyncAdapter Function(FirebaseFirestore firestore)?
+      _createRemoteAdapter;
   final SyncEngineConfig? _syncConfig;
   final RetryPolicy? _retryPolicy;
 
   Database? _db;
   SqfliteLocalStorageAdapter? _storageAdapter;
-  RestRemoteSyncAdapter? _remoteAdapter;
   SyncEngine? _engine;
   TodoAppState? _appState;
 
@@ -97,9 +99,7 @@ final class AppInitializer {
   ///
   /// May only be called once. Throws [StateError] if already starting,
   /// running, disposing, or disposed.
-  Future<void> start({
-    String? restBaseUrl,
-  }) {
+  Future<void> start() {
     if (_isDisposalRequested) {
       throw StateError('AppInitializer is disposed.');
     }
@@ -107,12 +107,12 @@ final class AppInitializer {
       throw StateError('AppInitializer.start() may only be called once.');
     }
     _state = _InitState.starting;
-    final startup = _performStart(restBaseUrl: restBaseUrl);
+    final startup = _performStart();
     _startupFuture = startup;
     return startup;
   }
 
-  Future<void> _performStart({String? restBaseUrl}) async {
+  Future<void> _performStart() async {
     try {
       final db = _openDb != null ? await _openDb() : await _defaultOpenDb();
       _db = db;
@@ -134,11 +134,19 @@ final class AppInitializer {
           ? _createConnectivityProvider()
           : ConnectivityPlusProvider();
 
-      final baseUrl = restBaseUrl ?? todoRestBaseUrl;
+      // Firebase must be initialized before FirebaseFirestore.instance is
+      // accessed. Tests inject [initializeFirestore] to supply a fake
+      // instance without a real Firebase project.
+      final firestore = _initializeFirestore != null
+          ? await _initializeFirestore()
+          : await _defaultInitializeFirestore();
+      if (_isDisposalRequested) return;
+
+      // The Firestore adapter owns no disposable resources; the injected
+      // FirebaseFirestore instance stays owned by the application.
       final remoteAdapter = _createRemoteAdapter != null
-          ? _createRemoteAdapter(baseUrl)
-          : buildRestAdapter(baseUrl: baseUrl, httpClient: _httpClient);
-      _remoteAdapter = remoteAdapter;
+          ? _createRemoteAdapter(firestore)
+          : buildFirestoreAdapter(firestore: firestore);
 
       final engine = SyncEngine(
         localStorage: storageAdapter,
@@ -191,6 +199,11 @@ final class AppInitializer {
     }
   }
 
+  static Future<FirebaseFirestore> _defaultInitializeFirestore() async {
+    await Firebase.initializeApp();
+    return FirebaseFirestore.instance;
+  }
+
   static Future<Database> _defaultOpenDb() async {
     final dbPath = await getDatabasesPath();
     final fullPath = '$dbPath/offline_first_todos.db';
@@ -212,8 +225,9 @@ final class AppInitializer {
   ///
   /// - `TodoAppState` subscriptions are cancelled.
   /// - [SyncEngine] waits for any active cycle before closing its streams.
-  /// - [RestRemoteSyncAdapter] closes its owned HTTP client (injected clients
-  ///   remain owned by the caller).
+  /// - [FirestoreRemoteSyncAdapter] owns no resources — the injected
+  ///   `FirebaseFirestore` instance and the Firebase app remain owned by
+  ///   the caller / Firebase SDK and are never disposed here.
   /// - [SqfliteLocalStorageAdapter] releases its stream controller.
   /// - The [Database] is closed.
   ///
@@ -254,14 +268,6 @@ final class AppInitializer {
     if (engine != null) {
       try {
         await engine.dispose();
-      } catch (_) {}
-    }
-
-    final remoteAdapter = _remoteAdapter;
-    _remoteAdapter = null;
-    if (remoteAdapter != null) {
-      try {
-        remoteAdapter.close();
       } catch (_) {}
     }
 
