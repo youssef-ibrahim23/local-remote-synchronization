@@ -36,7 +36,7 @@ SyncError nonRetryableError() => SyncError(
 void main() {
   group('ExponentialBackoffRetryPolicy constructor validation', () {
     test('accepts defaults', () {
-      expect(() => ExponentialBackoffRetryPolicy(), returnsNormally);
+      expect(ExponentialBackoffRetryPolicy.new, returnsNormally);
     });
 
     test('rejects non-positive initialDelay', () {
@@ -114,11 +114,11 @@ void main() {
 
     test('accepts jitterFactor boundaries 0.0 and 1.0', () {
       expect(
-        () => ExponentialBackoffRetryPolicy(jitterFactor: 0.0),
+        () => ExponentialBackoffRetryPolicy(jitterFactor: 0),
         returnsNormally,
       );
       expect(
-        () => ExponentialBackoffRetryPolicy(jitterFactor: 1.0),
+        () => ExponentialBackoffRetryPolicy(jitterFactor: 1),
         returnsNormally,
       );
     });
@@ -127,9 +127,7 @@ void main() {
   group('computeDelay', () {
     test('doubles per attempt with jitterFactor = 0.0', () {
       final policy = ExponentialBackoffRetryPolicy(
-        initialDelay: const Duration(seconds: 1),
-        maxDelay: const Duration(minutes: 5),
-        jitterFactor: 0.0,
+        jitterFactor: 0,
         random: _SequenceRandom(const [0.0]),
       );
 
@@ -145,9 +143,8 @@ void main() {
 
     test('saturates local backoff at maxDelay', () {
       final policy = ExponentialBackoffRetryPolicy(
-        initialDelay: const Duration(seconds: 1),
         maxDelay: const Duration(seconds: 10),
-        jitterFactor: 0.0,
+        jitterFactor: 0,
         random: _SequenceRandom(const [0.0]),
       );
 
@@ -162,7 +159,7 @@ void main() {
       final policy = ExponentialBackoffRetryPolicy(
         initialDelay: const Duration(microseconds: 1),
         maxDelay: const Duration(seconds: 1),
-        jitterFactor: 0.0,
+        jitterFactor: 0,
         random: _SequenceRandom(const [0.0]),
       );
 
@@ -176,17 +173,14 @@ void main() {
       // jitterFactor 0.2 -> multiplier range [0.8, 1.2].
       final low = ExponentialBackoffRetryPolicy(
         initialDelay: const Duration(seconds: 10),
-        jitterFactor: 0.2,
         random: _SequenceRandom(const [0.0]), // multiplier = 0.8
       );
       final high = ExponentialBackoffRetryPolicy(
         initialDelay: const Duration(seconds: 10),
-        jitterFactor: 0.2,
         random: _SequenceRandom(const [1.0]), // multiplier = 1.2
       );
       final mid = ExponentialBackoffRetryPolicy(
         initialDelay: const Duration(seconds: 10),
-        jitterFactor: 0.2,
         random: _SequenceRandom(const [0.5]), // multiplier = 1.0
       );
 
@@ -200,7 +194,7 @@ void main() {
     test('jitterFactor = 1.0 can reach near zero but stays positive', () {
       final policy = ExponentialBackoffRetryPolicy(
         initialDelay: const Duration(seconds: 10),
-        jitterFactor: 1.0,
+        jitterFactor: 1,
         random: _SequenceRandom(const [0.0]), // multiplier = 0.0
       );
 
@@ -211,9 +205,8 @@ void main() {
 
     test('delay never exceeds maxDelay after jitter clamping', () {
       final policy = ExponentialBackoffRetryPolicy(
-        initialDelay: const Duration(seconds: 1),
         maxDelay: const Duration(seconds: 2),
-        jitterFactor: 1.0,
+        jitterFactor: 1,
         random: _SequenceRandom(const [1.0]), // max jitter
       );
 
@@ -226,7 +219,7 @@ void main() {
     test('retryAfter smaller than local delay does not shorten it', () {
       final policy = ExponentialBackoffRetryPolicy(
         initialDelay: const Duration(seconds: 10),
-        jitterFactor: 0.0,
+        jitterFactor: 0,
         random: _SequenceRandom(const [0.0]),
       );
 
@@ -241,8 +234,7 @@ void main() {
 
     test('retryAfter larger than local delay is honored', () {
       final policy = ExponentialBackoffRetryPolicy(
-        initialDelay: const Duration(seconds: 1),
-        jitterFactor: 0.0,
+        jitterFactor: 0,
         random: _SequenceRandom(const [0.0]),
       );
 
@@ -257,9 +249,8 @@ void main() {
 
     test('retryAfter larger than maxDelay is NOT capped', () {
       final policy = ExponentialBackoffRetryPolicy(
-        initialDelay: const Duration(seconds: 1),
         maxDelay: const Duration(seconds: 10),
-        jitterFactor: 0.0,
+        jitterFactor: 0,
         random: _SequenceRandom(const [0.0]),
       );
 
@@ -286,7 +277,7 @@ void main() {
 
   group('shouldDeadLetter', () {
     test('non-retryable error dead-letters on first failure', () {
-      final policy = ExponentialBackoffRetryPolicy(maxAttempts: 10);
+      final policy = ExponentialBackoffRetryPolicy();
       expect(policy.shouldDeadLetter(1, nonRetryableError()), isTrue);
     });
 

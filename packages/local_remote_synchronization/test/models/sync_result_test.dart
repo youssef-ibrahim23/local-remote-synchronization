@@ -24,7 +24,7 @@ void main() {
         operationId: 'op-1',
         remoteVersion: 'v2',
         serverTimestamp: ts,
-        syncedData: <String, dynamic>{
+        syncedData: const <String, dynamic>{
           'server': <String, dynamic>{
             'tags': <String>['a'],
           },
@@ -62,7 +62,7 @@ void main() {
 
       final other = SyncConflict(
         operationId: 'op-2',
-        remoteSnapshot: <String, dynamic>{
+        remoteSnapshot: const <String, dynamic>{
           'title': 'Server Title',
           'labels': <String>['s1'],
         },

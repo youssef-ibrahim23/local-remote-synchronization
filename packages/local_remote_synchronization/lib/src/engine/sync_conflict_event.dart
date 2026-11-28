@@ -1,3 +1,6 @@
+import 'package:local_remote_synchronization/local_remote_synchronization.dart'
+    show LocalStorageAdapter, SyncCycleReport, SyncEngine;
+
 import '../models/sync_operation.dart';
 import '../models/sync_result.dart';
 

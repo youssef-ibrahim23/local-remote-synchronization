@@ -106,7 +106,7 @@ void main() {
       await engine.start();
 
       final reportFuture = engine.syncNow();
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
 
       final claimA = events.indexOf('markInFlight:op-1');
       final claimB = events.indexOf('markInFlight:op-2');
@@ -143,14 +143,14 @@ void main() {
 
       final reportFuture = engine.syncNow();
       // First chunk (op-1, op-2) starts concurrently; op-3 waits.
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
       expect(remote.pushed.map((op) => op.operationId),
           containsAll(['op-1', 'op-2']));
 
       remote.gates['op-1']!.complete(SyncSuccess(operationId: 'op-1'));
       remote.gates['op-2']!.complete(SyncSuccess(operationId: 'op-2'));
       // Second chunk starts once the first settles.
-      await waitFor(() => remote.pushCalls == 3);
+      await waitFor(condition: () => remote.pushCalls == 3);
       remote.gates['op-3']!.complete(SyncSuccess(operationId: 'op-3'));
 
       final report = await reportFuture;
@@ -294,7 +294,7 @@ void main() {
       await engine.start();
 
       final reportFuture = engine.syncNow();
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
 
       // op-1 mismatches; op-2 still completes its transition because
       // Future.wait settles the whole chunk.
@@ -331,7 +331,7 @@ void main() {
       await engine.start();
 
       final reportFuture = engine.syncNow();
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
 
       remote.gates['op-1']!.complete(SyncSuccess(operationId: 'op-1'));
       remote.gates['op-2']!.complete(SyncSuccess(operationId: 'op-2'));
@@ -418,7 +418,7 @@ void main() {
 
   group('eligibility cutoff', () {
     test('all fetches in a cycle use the same fixed cutoff', () async {
-      final base = DateTime.utc(2024, 6, 1);
+      final base = DateTime.utc(2024, 6);
       var tick = 0;
       DateTime fakeClock() => base.add(Duration(minutes: tick++));
 

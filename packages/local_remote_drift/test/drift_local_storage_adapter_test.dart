@@ -849,7 +849,8 @@ void main() {
       // nested inside an outer db.transaction, Drift creates a child SAVEPOINT.
       // The child commits when runWithTransaction returns, which triggers
       // _emitPendingCount, but the outer transaction is still open. This means
-      // watchPendingCount can emit a count before the data is durably persisted.
+      // watchPendingCount can emit a count before the data is durably
+      // persisted.
       final db = _TestAppDatabase(NativeDatabase.memory());
       var counter = 0;
       final adapter = DriftLocalStorageAdapter(
@@ -884,7 +885,8 @@ void main() {
             ),
           );
         });
-        // Child transaction has committed. Signal and wait before outer commits.
+        // Child transaction has committed. Signal and wait before outer
+        // commits.
         childCommitted.complete();
         await allowOuterCommit.future;
       }).then((_) => outerCommitted = true);
@@ -894,7 +896,8 @@ void main() {
 
       // The child has committed and _emitPendingCount was called.
       // Wait for the emission to reach our listener while outer is still open.
-      // The timeout is a safety net; the emission should arrive deterministically.
+      // The timeout is a safety net; the emission should arrive
+      // deterministically.
       final emittedValue = await queue.next.timeout(
         const Duration(seconds: 5),
         onTimeout: () => fail('Expected pending count emission did not arrive'),
@@ -961,7 +964,8 @@ void main() {
 
       // Verify that the stream can emit 1 while the outer transaction is still
       // open. This proves the documented premature emission limitation.
-      // The timeout is a safety net; the emission should arrive deterministically.
+      // The timeout is a safety net; the emission should arrive
+      // deterministically.
       final emittedValue = await queue.next.timeout(
         const Duration(seconds: 5),
         onTimeout: () => fail('Expected pending count emission did not arrive'),

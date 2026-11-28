@@ -1,5 +1,5 @@
 /// Database-agnostic and backend-agnostic Offline-First synchronization core.
-library local_remote_synchronization;
+library;
 
 export 'src/contracts/connectivity_provider.dart';
 export 'src/contracts/local_storage_adapter.dart';

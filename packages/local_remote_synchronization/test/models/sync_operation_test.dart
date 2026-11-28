@@ -8,7 +8,7 @@ void main() {
         entityType: 'todos',
         entityId: 't-1',
         type: SyncOperationType.create,
-        payload: <String, dynamic>{'title': 'Buy milk'},
+        payload: const <String, dynamic>{'title': 'Buy milk'},
       );
       final now = DateTime.utc(2026, 6, 1, 10);
 
@@ -37,7 +37,7 @@ void main() {
         entityType: 'todos',
         entityId: 't-1',
         type: SyncOperationType.update,
-        payload: <String, dynamic>{'done': true},
+        payload: const <String, dynamic>{'done': true},
         idempotencyKey: 'custom-idem-key',
       );
 
@@ -48,7 +48,7 @@ void main() {
     });
 
     test('validates constructor invariants', () {
-      final now = DateTime.utc(2026, 6, 1);
+      final now = DateTime.utc(2026, 6);
       expect(
         () => SyncOperation(
           operationId: '',
@@ -115,7 +115,7 @@ void main() {
           entityId: 't-1',
           type: SyncOperationType.update,
           createdAt: createdAt,
-          payload: <String, dynamic>{'done': true},
+          payload: const <String, dynamic>{'done': true},
           sequenceNumber: 12,
         );
 
@@ -156,12 +156,12 @@ void main() {
         entityId: 'ord-9',
         type: SyncOperationType.create,
         createdAt: DateTime.utc(2026, 6, 1, 12),
-        payload: <String, dynamic>{
+        payload: const <String, dynamic>{
           'items': <Object?>[
             <String, dynamic>{'id': 'sku-1', 'qty': 2},
           ],
         },
-        metadata: <String, dynamic>{'source': 'mobile'},
+        metadata: const <String, dynamic>{'source': 'mobile'},
         status: SyncOperationStatus.failed,
         attemptCount: 2,
         sequenceNumber: 42,
@@ -188,11 +188,13 @@ void main() {
 
     test('fromJson throws FormatException on invalid input', () {
       expect(
-        () => SyncOperation.fromJson(<String, dynamic>{'operationId': 'op-1'}),
+        () => SyncOperation.fromJson(
+          const <String, dynamic>{'operationId': 'op-1'},
+        ),
         throwsFormatException,
       );
       expect(
-        () => SyncOperation.fromJson(<String, dynamic>{
+        () => SyncOperation.fromJson(const <String, dynamic>{
           'operationId': 'op-1',
           'idempotencyKey': 'idem-1',
           'entityType': 'orders',
@@ -205,7 +207,7 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => SyncOperation.fromJson(<String, dynamic>{
+        () => SyncOperation.fromJson(const <String, dynamic>{
           'operationId': 'op-1',
           'idempotencyKey': 'idem-1',
           'entityType': 'orders',
@@ -227,7 +229,7 @@ void main() {
         entityType: 'orders',
         entityId: 'ord-1',
         type: SyncOperationType.create,
-        payload: <String, dynamic>{'total': 10},
+        payload: const <String, dynamic>{'total': 10},
         occurredAt: occurredLocal,
       );
 
@@ -274,7 +276,7 @@ void main() {
     });
 
     test('fromJson remains backward compatible when occurredAt is omitted', () {
-      final decoded = SyncOperation.fromJson(<String, dynamic>{
+      final decoded = SyncOperation.fromJson(const <String, dynamic>{
         'operationId': 'op-legacy',
         'idempotencyKey': 'idem-legacy',
         'entityType': 'orders',

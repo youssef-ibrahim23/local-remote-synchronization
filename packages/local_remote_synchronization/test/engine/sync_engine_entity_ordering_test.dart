@@ -90,19 +90,19 @@ void main() {
       final reportFuture = engine.syncNow();
 
       // First pass selects only the earliest operation.
-      await waitFor(() => remote.pushCalls == 1);
+      await waitFor(condition: () => remote.pushCalls == 1);
       expect(remote.pushed.single.operationId, 's1');
       // s2/s3 were never even claimed while s1 is in flight.
       expect(storage.inFlightCalls, ['s1']);
 
       // Release s1 -> next fetch selects s2.
       remote.gates['s1']!.complete(SyncSuccess(operationId: 's1'));
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
       expect(remote.pushed[1].operationId, 's2');
       expect(storage.inFlightCalls, ['s1', 's2']);
 
       remote.gates['s2']!.complete(SyncSuccess(operationId: 's2'));
-      await waitFor(() => remote.pushCalls == 3);
+      await waitFor(condition: () => remote.pushCalls == 3);
       expect(remote.pushed[2].operationId, 's3');
 
       remote.gates['s3']!.complete(SyncSuccess(operationId: 's3'));
@@ -206,7 +206,7 @@ void main() {
       final report = await engine.syncNow();
 
       // Broadcast delivery is asynchronous — wait for the event.
-      await waitFor(() => events.isNotEmpty);
+      await waitFor(condition: () => events.isNotEmpty);
 
       // Exactly one conflict event — for c1 only. c2 never pushed.
       expect(events, hasLength(1));
@@ -304,7 +304,7 @@ void main() {
 
       // Both pushes are in flight simultaneously — neither gate has
       // been completed yet.
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
       expect(pushedIds(), containsAll(['p1', 'p2']));
 
       remote.gates['p1']!.complete(SyncSuccess(operationId: 'p1'));
@@ -317,8 +317,7 @@ void main() {
       // batchSize == op count so the fetch loop continues after the
       // first success and selects the next operation for the entity.
       engine = buildEngine(
-        config: SyncEngineConfig(
-            batchSize: 2, maxConcurrency: 5, syncOnStart: false),
+        config: SyncEngineConfig(batchSize: 2, syncOnStart: false),
       );
       storage.operations.addAll([
         makeOperation('a1', entityId: 'e1', sequenceNumber: 1),
@@ -330,14 +329,14 @@ void main() {
       await engine.start();
       final reportFuture = engine.syncNow();
 
-      await waitFor(() => remote.pushCalls == 1);
+      await waitFor(condition: () => remote.pushCalls == 1);
       // a2 was never claimed while a1 is in flight — proof it was not
       // even selected for the chunk.
       expect(storage.inFlightCalls, ['a1']);
       expect(remote.pushed.single.operationId, 'a1');
 
       remote.gates['a1']!.complete(SyncSuccess(operationId: 'a1'));
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
       expect(remote.pushed[1].operationId, 'a2');
 
       remote.gates['a2']!.complete(SyncSuccess(operationId: 'a2'));
@@ -386,7 +385,7 @@ void main() {
           'early',
           entityId: 'e1',
           sequenceNumber: 7,
-          createdAt: DateTime.utc(2024, 1, 1),
+          createdAt: DateTime.utc(2024),
         ),
         makeOperation(
           'mid',
@@ -409,7 +408,7 @@ void main() {
       engine = buildEngine(
         config: SyncEngineConfig(batchSize: 2, syncOnStart: false),
       );
-      final sameTime = DateTime.utc(2024, 1, 1);
+      final sameTime = DateTime.utc(2024);
       storage.operations.addAll([
         makeOperation(
           'op-b',
@@ -441,14 +440,13 @@ void main() {
         makeOperation(
           'null-seq',
           entityId: 'e1',
-          sequenceNumber: null,
           createdAt: DateTime.utc(2024, 1, 2),
         ),
         makeOperation(
           'zero-seq',
           entityId: 'e1',
           sequenceNumber: 0,
-          createdAt: DateTime.utc(2024, 1, 1),
+          createdAt: DateTime.utc(2024),
         ),
         // seq 1 always sorts after the 0-group.
         makeOperation(
@@ -554,14 +552,14 @@ void main() {
 
       // First chunk of 2 is claimed and pushed; the second chunk's ops
       // are not even claimed yet.
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
       expect(storage.inFlightCalls, hasLength(2));
 
       remote.gates['c0']!.complete(SyncSuccess(operationId: 'c0'));
       remote.gates['c1']!.complete(SyncSuccess(operationId: 'c1'));
 
       // Second chunk is claimed and pushed — still at most 2 at once.
-      await waitFor(() => remote.pushCalls == 4);
+      await waitFor(condition: () => remote.pushCalls == 4);
       expect(storage.inFlightCalls, hasLength(4));
 
       remote.gates['c2']!.complete(SyncSuccess(operationId: 'c2'));
@@ -649,8 +647,8 @@ void main() {
       // an adapter-level divergence the engine normalizes via
       // createdAt/operationId tiebreaks.
       storage.operations.addAll([
-        makeOperation('n1', entityId: 'e1', sequenceNumber: null),
-        makeOperation('n2', entityId: 'e1', sequenceNumber: null),
+        makeOperation('n1', entityId: 'e1'),
+        makeOperation('n2', entityId: 'e1'),
       ]);
 
       await engine.start();

@@ -30,9 +30,7 @@ final class SyncOperation {
     this.lastError,
   })  : createdAt = createdAt.toUtc(),
         occurredAt = occurredAt?.toUtc(),
-        payload = payload == null
-            ? null
-            : deepFreezeMap(payload, fieldName: 'payload'),
+        payload = payload == null ? null : deepFreezeMap(payload),
         metadata = deepFreezeMap(metadata, fieldName: 'metadata'),
         nextRetryAt = nextRetryAt?.toUtc() {
     if (operationId.trim().isEmpty) {
@@ -161,12 +159,12 @@ final class SyncOperation {
       throw FormatException('Invalid SyncOperation.occurredAt: $rawOccurredAt');
     }
     if (rawPayload != null && rawPayload is! Map) {
-      throw FormatException(
+      throw const FormatException(
         'Invalid SyncOperation.payload: expected Map or null.',
       );
     }
     if (rawMetadata != null && rawMetadata is! Map) {
-      throw FormatException(
+      throw const FormatException(
         'Invalid SyncOperation.metadata: expected Map or null.',
       );
     }
@@ -181,22 +179,18 @@ final class SyncOperation {
       );
     }
     if (rawLastError != null && rawLastError is! Map) {
-      throw FormatException(
+      throw const FormatException(
         'Invalid SyncOperation.lastError: expected Map or null.',
       );
     }
 
-    final SyncOperationType type;
-    try {
-      type = SyncOperationType.values.byName(rawType);
-    } on ArgumentError {
+    final type = SyncOperationType.values.asNameMap()[rawType];
+    if (type == null) {
       throw FormatException('Unknown SyncOperationType: $rawType');
     }
 
-    final SyncOperationStatus status;
-    try {
-      status = SyncOperationStatus.values.byName(rawStatus);
-    } on ArgumentError {
+    final status = SyncOperationStatus.values.asNameMap()[rawStatus];
+    if (status == null) {
       throw FormatException('Unknown SyncOperationStatus: $rawStatus');
     }
 

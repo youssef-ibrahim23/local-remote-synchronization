@@ -60,10 +60,8 @@ final class SyncError {
       throw FormatException('Invalid SyncError.statusCode: $rawStatusCode');
     }
 
-    final SyncErrorCode code;
-    try {
-      code = SyncErrorCode.values.byName(rawCode);
-    } on ArgumentError {
+    final code = SyncErrorCode.values.asNameMap()[rawCode];
+    if (code == null) {
       throw FormatException('Unknown SyncErrorCode: $rawCode');
     }
 
@@ -87,7 +85,8 @@ final class SyncError {
   /// Whether the operation may be retried later.
   final bool isRetryable;
 
-  /// Optional server-suggested delay before retrying (for example, Retry-After).
+  /// Optional server-suggested delay before retrying (for example,
+  /// a Retry-After value).
   final Duration? retryAfter;
 
   /// Optional transport status code for diagnostics (for example, HTTP status).

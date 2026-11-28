@@ -1,3 +1,8 @@
+import 'package:local_remote_synchronization/local_remote_synchronization.dart'
+    show SyncOperation;
+import 'package:local_remote_synchronization/src/models/sync_operation.dart'
+    show SyncOperation;
+
 /// Lifecycle status of a durable [SyncOperation] in the outbox.
 enum SyncOperationStatus {
   /// Queued and waiting to be picked up for synchronization.

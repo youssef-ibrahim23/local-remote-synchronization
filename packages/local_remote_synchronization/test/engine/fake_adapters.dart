@@ -310,7 +310,7 @@ final class FakeConnectivityProvider implements ConnectivityProvider {
   }
 
   /// Emits a connectivity transition and updates the sampled value.
-  void emit(bool online) {
+  void emit({required bool online}) {
     _isConnected = online;
     _controller.add(online);
   }
@@ -335,7 +335,7 @@ SyncOperation makeOperation(
       entityType: entityType,
       entityId: entityId ?? 'entity-$operationId',
       type: type,
-      createdAt: createdAt ?? DateTime.utc(2024, 1, 1),
+      createdAt: createdAt ?? DateTime.utc(2024),
       attemptCount: attemptCount,
       sequenceNumber: sequenceNumber,
       nextRetryAt: nextRetryAt,
@@ -344,9 +344,9 @@ SyncOperation makeOperation(
           : <String, dynamic>{'value': operationId},
     );
 
-/// Pumps the event loop until [condition] holds or [maxIterations]
-/// microtask/event-queue turns elapse, then asserts it held.
-Future<void> waitFor(bool Function() condition) async {
+/// Pumps the event loop until [condition] holds or the iteration limit
+/// elapses, then asserts it held.
+Future<void> waitFor({required bool Function() condition}) async {
   for (var i = 0; i < 200 && !condition(); i++) {
     await Future<void>.delayed(Duration.zero);
   }

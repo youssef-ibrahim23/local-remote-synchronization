@@ -229,7 +229,7 @@ void main() {
 
   group('fixed eligibility cutoff', () {
     test('a retry becoming due mid-cycle is not fetched again', () async {
-      final t0 = DateTime.utc(2024, 3, 1);
+      final t0 = DateTime.utc(2024, 3);
       var clockCalls = 0;
       // call 1: cycle start/cutoff -> t0
       // call 2: markFailed nextRetryAt base -> t0 (nextRetryAt = t0+1m)
@@ -403,7 +403,7 @@ void main() {
       await engine.start();
 
       final reportFuture = engine.syncNow();
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
 
       remote.gates['op-1']!.complete(SyncSuccess(operationId: 'op-1'));
       remote.gates['op-2']!.complete(SyncSuccess(operationId: 'op-2'));
@@ -451,7 +451,7 @@ void main() {
       await engine.start();
 
       final reportFuture = engine.syncNow();
-      await waitFor(() => remote.pushCalls == 2);
+      await waitFor(condition: () => remote.pushCalls == 2);
 
       remote.gates['op-1']!.complete(networkFailure('op-1'));
       remote.gates['op-2']!.complete(SyncSuccess(operationId: 'op-2'));

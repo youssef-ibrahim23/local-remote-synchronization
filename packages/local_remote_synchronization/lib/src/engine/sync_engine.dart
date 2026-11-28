@@ -77,6 +77,9 @@ final class SyncEngine {
   bool _wasConnected = false;
   bool _initializing = false;
   List<bool>? _pendingConnectivityEvents;
+  // Cancelled through the engine lifecycle: in the startup-failure path
+  // and in _performDispose while dispose awaits startup and active cycle.
+  // ignore: cancel_subscriptions
   StreamSubscription<bool>? _connectivitySub;
 
   final StreamController<SyncCycleReport> _reportController =
@@ -388,7 +391,6 @@ final class SyncEngine {
         fetchedOperations = await _localStorage.fetchEligibleOperations(
           now: accumulator.eligibilityCutoff,
           limit: _config.batchSize,
-          preservePerEntityOrder: true,
         );
       } catch (e, st) {
         accumulator.cycleError = SyncError(

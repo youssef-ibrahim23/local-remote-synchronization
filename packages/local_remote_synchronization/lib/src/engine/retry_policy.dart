@@ -10,7 +10,7 @@ import '../models/sync_error.dart';
 /// The engine calls [computeDelay] and [shouldDeadLetter] for each failed
 /// operation.
 ///
-/// Both methods validate that [attemptCount] is >= 1. The engine
+/// Both methods validate that `attemptCount` is >= 1. The engine
 /// guarantees this by passing `operation.attemptCount + 1` (where
 /// `operation.attemptCount` starts at 0).
 ///

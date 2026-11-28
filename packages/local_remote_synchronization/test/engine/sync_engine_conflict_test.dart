@@ -97,7 +97,8 @@ void main() {
             remoteVersion: 'rv-99',
           );
 
-      // Extend FakeLocalStorageAdapter via composition to intercept markDeadLetter.
+      // Extend FakeLocalStorageAdapter via composition to intercept
+      // markDeadLetter.
       final interceptStorage = _InterceptingStorage(storage, onDeadLetter: (e) {
         capturedError = e;
       });
@@ -169,7 +170,7 @@ void main() {
       final reportFuture = engine.syncNow();
 
       // Allow the cycle to progress until it hits the gate.
-      await waitFor(() => gatedStorage.gateHit);
+      await waitFor(condition: () => gatedStorage.gateHit);
 
       // Before the gate is released, no event must have been emitted.
       expect(conflictEvents, isEmpty,
@@ -286,7 +287,7 @@ void main() {
         makeOperation(
           'op-failed',
           attemptCount: 2,
-          nextRetryAt: DateTime.utc(2020, 1, 1), // already past
+          nextRetryAt: DateTime.utc(2020), // already past
         ),
       );
       // Force its status to failed so it appears eligible.
@@ -296,9 +297,9 @@ void main() {
         entityType: 'task',
         entityId: 'entity-op-failed',
         type: SyncOperationType.update,
-        createdAt: DateTime.utc(2024, 1, 1),
+        createdAt: DateTime.utc(2024),
         attemptCount: 2,
-        nextRetryAt: DateTime.utc(2020, 1, 1),
+        nextRetryAt: DateTime.utc(2020),
         payload: const {'value': 'op-failed'},
         status: SyncOperationStatus.failed,
       );
@@ -496,7 +497,7 @@ void main() {
       final reportFuture = engine.syncNow();
 
       // Wait until the push is in progress.
-      await waitFor(() => remote.pushCalls == 1);
+      await waitFor(condition: () => remote.pushCalls == 1);
 
       // Start disposal while the cycle is still running.
       final disposeFuture = engine.dispose();
@@ -542,8 +543,8 @@ void main() {
   // ---------------------------------------------------------------------------
   group('H. operationId mismatch with SyncConflict', () {
     test(
-        'SyncConflict with mismatched operationId follows protocol-violation path',
-        () async {
+        'SyncConflict with mismatched operationId follows '
+        'protocol-violation path', () async {
       storage.operations.add(makeOperation('op-1'));
       // Return a SyncConflict with a DIFFERENT operationId.
       remote.resultFor = (op) => SyncConflict(

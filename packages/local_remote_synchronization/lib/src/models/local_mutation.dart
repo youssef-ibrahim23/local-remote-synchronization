@@ -1,4 +1,8 @@
 import 'package:collection/collection.dart';
+import 'package:local_remote_synchronization/local_remote_synchronization.dart'
+    show SyncOperation;
+import 'package:local_remote_synchronization/src/models/sync_operation.dart'
+    show SyncOperation;
 import 'package:meta/meta.dart';
 
 import '../enums/sync_operation_type.dart';
@@ -21,9 +25,7 @@ final class LocalMutation {
     this.idempotencyKey,
     DateTime? occurredAt,
     Map<String, dynamic> metadata = const <String, dynamic>{},
-  })  : payload = payload == null
-            ? null
-            : deepFreezeMap(payload, fieldName: 'payload'),
+  })  : payload = payload == null ? null : deepFreezeMap(payload),
         occurredAt = occurredAt?.toUtc(),
         metadata = deepFreezeMap(metadata, fieldName: 'metadata') {
     if (entityType.trim().isEmpty) {

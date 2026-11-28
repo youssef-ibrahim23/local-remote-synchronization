@@ -73,7 +73,7 @@ void main() {
 
       final first = engine.start();
       final second = engine.start();
-      await waitFor(() => storage.recoverCalls == 1);
+      await waitFor(condition: () => storage.recoverCalls == 1);
 
       storage.recoverGate!.complete();
       await Future.wait([first, second]);
@@ -103,7 +103,7 @@ void main() {
       storage.recoverGate = Completer<void>();
 
       final startFuture = engine.start();
-      await waitFor(() => storage.recoverCalls == 1);
+      await waitFor(condition: () => storage.recoverCalls == 1);
 
       final disposeFuture = engine.dispose();
       storage.recoverGate!.complete();
@@ -119,7 +119,7 @@ void main() {
       connectivity.isConnectedGate = Completer<bool>();
 
       final startFuture = engine.start();
-      await waitFor(() => events.contains('isConnectedSample'));
+      await waitFor(condition: () => events.contains('isConnectedSample'));
 
       final disposeFuture = engine.dispose();
       connectivity.isConnectedGate!.complete(true);
@@ -208,7 +208,7 @@ void main() {
 
       await engine.start();
       final reportFuture = engine.syncNow();
-      await waitFor(() => remote.pushCalls == 1);
+      await waitFor(condition: () => remote.pushCalls == 1);
 
       var disposeCompleted = false;
       final disposeFuture = engine.dispose().then((_) {
@@ -246,7 +246,7 @@ void main() {
 
       await engine.start();
       // The auto-trigger reserved a cycle; its push is gated.
-      await waitFor(() => remote.pushCalls == 1);
+      await waitFor(condition: () => remote.pushCalls == 1);
 
       final disposeFuture = engine.dispose();
       // Disposal is pending on the active auto-triggered cycle.
@@ -261,8 +261,9 @@ void main() {
 
       // No new cycle can start after disposal — connectivity events are
       // ignored and syncNow throws.
-      connectivity.emit(false);
-      connectivity.emit(true);
+      connectivity
+        ..emit(online: false)
+        ..emit(online: true);
       for (var i = 0; i < 20; i++) {
         await Future<void>.delayed(Duration.zero);
       }
@@ -294,7 +295,7 @@ void main() {
       // synchronous turn — before the broadcast event can be delivered
       // to the engine's listener. The listener's _disposeRequested
       // guard drops it even if delivery wins the race.
-      connectivity.emit(true);
+      connectivity.emit(online: true);
       final disposeFuture = engine.dispose();
       await disposeFuture;
       await reportsDone.future;
@@ -311,8 +312,9 @@ void main() {
 
       // No cycle can start after disposal — events have no listener and
       // every entry point is guarded.
-      connectivity.emit(false);
-      connectivity.emit(true);
+      connectivity
+        ..emit(online: false)
+        ..emit(online: true);
       expect(storage.fetchCalls, 0);
       expect(remote.pushCalls, 0);
       expect(emitted, isEmpty);
@@ -361,7 +363,7 @@ void main() {
 
       final reportFuture = engine.syncNow();
       // Let the cycle run to completion without awaiting yet.
-      await waitFor(() => storage.succeededCalls.contains('op-1'));
+      await waitFor(condition: () => storage.succeededCalls.contains('op-1'));
 
       final report = await reportFuture;
       expect(report.succeeded, 1);
@@ -377,8 +379,8 @@ void main() {
       await engine.start();
       expect(storage.fetchCalls, 0);
 
-      connectivity.emit(true);
-      await waitFor(() => storage.fetchCalls > 0);
+      connectivity.emit(online: true);
+      await waitFor(condition: () => storage.fetchCalls > 0);
 
       // The triggered cycle fetched the (empty) outbox once.
       expect(remote.pushCalls, 0);
@@ -391,10 +393,11 @@ void main() {
       );
       await engine.start();
 
-      connectivity.emit(true);
-      await waitFor(() => storage.fetchCalls == 1);
-      connectivity.emit(true);
-      connectivity.emit(true);
+      connectivity.emit(online: true);
+      await waitFor(condition: () => storage.fetchCalls == 1);
+      connectivity
+        ..emit(online: true)
+        ..emit(online: true);
 
       // Pump the event loop; no additional fetch should occur.
       for (var i = 0; i < 20; i++) {
@@ -410,11 +413,12 @@ void main() {
       );
       await engine.start();
 
-      connectivity.emit(true);
-      await waitFor(() => storage.fetchCalls == 1);
-      connectivity.emit(false);
-      connectivity.emit(true);
-      await waitFor(() => storage.fetchCalls == 2);
+      connectivity.emit(online: true);
+      await waitFor(condition: () => storage.fetchCalls == 1);
+      connectivity
+        ..emit(online: false)
+        ..emit(online: true);
+      await waitFor(condition: () => storage.fetchCalls == 2);
     });
 
     test('events during startup are buffered and reconciled', () async {
@@ -423,11 +427,12 @@ void main() {
       connectivity.isConnectedGate = Completer<bool>();
 
       final startFuture = engine.start();
-      await waitFor(() => events.contains('isConnectedSample'));
+      await waitFor(condition: () => events.contains('isConnectedSample'));
 
-      connectivity.emit(false);
-      connectivity.emit(true);
-      connectivity.emit(false);
+      connectivity
+        ..emit(online: false)
+        ..emit(online: true)
+        ..emit(online: false);
       connectivity.isConnectedGate!.complete(true);
       await startFuture;
 
@@ -447,8 +452,7 @@ void main() {
       connectivity = FakeConnectivityProvider(
         isConnected: false,
         events: events,
-      );
-      connectivity.isConnectedGate = Completer<bool>();
+      )..isConnectedGate = Completer<bool>();
       engine = SyncEngine(
         localStorage: storage,
         remoteSync: remote,
@@ -456,15 +460,16 @@ void main() {
       );
 
       final startFuture = engine.start();
-      await waitFor(() => events.contains('isConnectedSample'));
+      await waitFor(condition: () => events.contains('isConnectedSample'));
 
-      connectivity.emit(false);
-      connectivity.emit(true);
+      connectivity
+        ..emit(online: false)
+        ..emit(online: true);
       connectivity.isConnectedGate!.complete(false);
       await startFuture;
 
       // Buffered latest (true) overrides the offline sample → auto-sync.
-      await waitFor(() => storage.fetchCalls > 0);
+      await waitFor(condition: () => storage.fetchCalls > 0);
     });
   });
 
@@ -475,7 +480,7 @@ void main() {
       engine = buildEngine(); // default config: syncOnStart = true
       await engine.start();
 
-      await waitFor(() => storage.fetchCalls > 0);
+      await waitFor(condition: () => storage.fetchCalls > 0);
       expect(engine.isRunning, isTrue);
     });
 

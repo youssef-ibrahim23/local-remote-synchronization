@@ -11,7 +11,7 @@ void main() {
           entityType: 'orders',
           entityId: 'ord-1',
           type: SyncOperationType.create,
-          payload: <String, dynamic>{'total': 42.5},
+          payload: const <String, dynamic>{'total': 42.5},
           idempotencyKey: 'idem-1',
           occurredAt: localTime,
           metadata: const <String, dynamic>{'baseVersion': 1},
@@ -129,7 +129,7 @@ void main() {
         throwsUnsupportedError,
       );
       expect(
-        () => ((mutation.payload!['items'] as List<Object?>)[1]
+        () => ((mutation.payload!['items'] as List<Object?>)[1]!
             as Map<String, dynamic>)['sku'] = 'B',
         throwsUnsupportedError,
       );
@@ -154,7 +154,7 @@ void main() {
           entityType: 'orders',
           entityId: 'ord-1',
           type: SyncOperationType.create,
-          payload: <String, dynamic>{
+          payload: const <String, dynamic>{
             'nested': <Object?>[Object()],
           },
         ),
@@ -165,7 +165,7 @@ void main() {
           entityType: 'orders',
           entityId: 'ord-1',
           type: SyncOperationType.create,
-          payload: <String, dynamic>{
+          payload: const <String, dynamic>{
             'badMap': <int, String>{1: 'one'},
           },
         ),
@@ -174,42 +174,42 @@ void main() {
     });
 
     test('supports deep equality and consistent hashCode', () {
-      final time = DateTime.utc(2026, 1, 1);
+      final time = DateTime.utc(2026);
       final a = LocalMutation(
         entityType: 'orders',
         entityId: 'ord-1',
         type: SyncOperationType.update,
-        payload: <String, dynamic>{
+        payload: const <String, dynamic>{
           'nested': <String, dynamic>{
             'list': <int>[1, 2, 3],
           },
         },
         occurredAt: time,
-        metadata: <String, dynamic>{'v': 2},
+        metadata: const <String, dynamic>{'v': 2},
       );
       final b = LocalMutation(
         entityType: 'orders',
         entityId: 'ord-1',
         type: SyncOperationType.update,
-        payload: <String, dynamic>{
+        payload: const <String, dynamic>{
           'nested': <String, dynamic>{
             'list': <int>[1, 2, 3],
           },
         },
         occurredAt: time,
-        metadata: <String, dynamic>{'v': 2},
+        metadata: const <String, dynamic>{'v': 2},
       );
       final c = LocalMutation(
         entityType: 'orders',
         entityId: 'ord-1',
         type: SyncOperationType.update,
-        payload: <String, dynamic>{
+        payload: const <String, dynamic>{
           'nested': <String, dynamic>{
             'list': <int>[1, 2, 4],
           },
         },
         occurredAt: time,
-        metadata: <String, dynamic>{'v': 2},
+        metadata: const <String, dynamic>{'v': 2},
       );
 
       expect(a, equals(b));
@@ -262,7 +262,7 @@ void main() {
           entityType: 'orders',
           entityId: 'ord-1',
           type: SyncOperationType.create,
-          payload: <String, dynamic>{'intVal': 10, 'doubleVal': -42.5},
+          payload: const <String, dynamic>{'intVal': 10, 'doubleVal': -42.5},
         );
         expect(valid.payload!['intVal'], 10);
         expect(valid.payload!['doubleVal'], -42.5);

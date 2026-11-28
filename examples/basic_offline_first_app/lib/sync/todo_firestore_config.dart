@@ -48,5 +48,4 @@ FirestoreRemoteSyncAdapter buildFirestoreAdapter({
           collectionPath: 'todos',
         ),
       },
-      idempotencyCollectionPath: '_sync_operations',
     );

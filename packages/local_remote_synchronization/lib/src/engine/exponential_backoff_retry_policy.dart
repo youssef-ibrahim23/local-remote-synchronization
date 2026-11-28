@@ -45,7 +45,7 @@ final class ExponentialBackoffRetryPolicy implements RetryPolicy {
   ///   Must be in `[0.0, 1.0]`.
   /// [random] — injectable RNG for jitter. Defaults to
   ///   [math.Random.secure].
-  ///   Only this class owns a [Random]; `SyncEngine` does not accept
+  ///   Only this class owns a [math.Random]; `SyncEngine` does not accept
   ///   one.
   ///
   /// Throws [ArgumentError] if any argument violates the constraints

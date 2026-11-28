@@ -74,7 +74,7 @@ void main() {
 
     test('fromJson throws FormatException on invalid JSON', () {
       expect(
-        () => SyncError.fromJson(<String, dynamic>{
+        () => SyncError.fromJson(const <String, dynamic>{
           'code': 'notARealCode',
           'message': 'Oops',
           'isRetryable': false,
@@ -82,7 +82,7 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => SyncError.fromJson(<String, dynamic>{
+        () => SyncError.fromJson(const <String, dynamic>{
           'code': 'network',
           'message': 123,
           'isRetryable': true,
@@ -90,7 +90,7 @@ void main() {
         throwsFormatException,
       );
       expect(
-        () => SyncError.fromJson(<String, dynamic>{
+        () => SyncError.fromJson(const <String, dynamic>{
           'code': 'network',
           'message': 'Offline',
           'isRetryable': 'yes',
