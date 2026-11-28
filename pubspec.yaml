@@ -59,5 +59,9 @@ melos:
       description: Clean generated files across all packages.
 
     publish:dry:
-      exec: dart pub publish --dry-run
-      description: Dry-run publish check for all packages.
+      exec:
+        command: dart pub publish --dry-run
+        failFast: true
+      description: Dry-run publish check for the eight publishable packages.
+      packageFilters:
+        ignore: basic_offline_first_app
