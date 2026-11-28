@@ -111,7 +111,8 @@ Verify:
 
 ## 9. Manual publication (human-operated)
 
-For each package, **in order** (Core first):
+All eight packages release at version `0.1.0`. For each package, **in
+the exact order** listed in [publishing.md](publishing.md) (Core first):
 
 1. Ensure a clean git state on the release commit.
 2. `cd packages/<package_name>`.
@@ -119,7 +120,14 @@ For each package, **in order** (Core first):
    confirm).
 4. Verify the package page on pub.dev: README renders, LICENSE detected,
    version matches.
-5. Only then proceed to the next package in the publication order.
+5. Verify hosted resolution from **outside** the workspace (scratch
+   project `pub get` — see publishing.md "Post-publish verification").
+6. Only then proceed to the next package in the publication order.
+
+**Publishing is not atomic.** If the sequence is interrupted, resume from
+the first unpublished package; never republish an already-published
+version. See [publishing.md](publishing.md) "Publishing is not atomic"
+for partial-release handling.
 
 ## 10. Explicit non-automation statement
 
