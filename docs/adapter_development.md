@@ -61,9 +61,13 @@ local_remote_<technology>/
 ```yaml
 name: local_remote_<technology>
 
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+resolution: workspace
+
 dependencies:
-  local_remote_synchronization:
-    path: ../local_remote_synchronization   # local path during dev
+  local_remote_synchronization: ^0.1.0   # hosted; resolves in-workspace
   <technology_package>: ^x.y.z
 
 dev_dependencies:
@@ -129,9 +133,13 @@ local_remote_<backend>/
 ```yaml
 name: local_remote_<backend>
 
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+resolution: workspace
+
 dependencies:
-  local_remote_synchronization:
-    path: ../local_remote_synchronization
+  local_remote_synchronization: ^0.1.0   # hosted; resolves in-workspace
   <backend_sdk_package>: ^x.y.z
 ```
 

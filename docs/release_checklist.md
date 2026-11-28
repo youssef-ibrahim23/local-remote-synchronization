@@ -64,8 +64,10 @@ For each publishable package directory verify:
 
 - [ ] `flutter pub get` (or `dart pub get`) at the repository root
       resolves the whole pub workspace cleanly.
-- [ ] `melos bootstrap` completes; `pubspec_overrides.yaml` files are
-      generated where required (they are gitignored).
+- [ ] `melos bootstrap` completes for all workspace members.
+- [ ] No `pubspec_overrides.yaml` files are required — the Dart pub
+      workspace (`resolution: workspace`) resolves inter-package hosted
+      constraints to in-tree packages.
 - [ ] `examples/basic_offline_first_app` resolves as a workspace member.
 
 ## 6. Code quality gates
@@ -105,7 +107,7 @@ Verify:
 
 - [ ] `.github/workflows/` CI is green on the release commit: format
       check, analyze, pure-Dart tests, Flutter tests (incl. example app).
-- [ ] CI uses a Flutter/Dart SDK compatible with `sdk: ">=3.6.0"`.
+- [ ] CI uses a Flutter/Dart SDK compatible with `sdk: ">=3.9.0"`.
 
 ## 9. Manual publication (human-operated)
 

@@ -21,7 +21,7 @@ All eight packages under `packages/` are intended for pub.dev publication:
 **Not published:**
 
 - `examples/basic_offline_first_app` — reference application, keeps
-  `publish_to: none` and `path:` dependencies.
+  `publish_to: none` (its hosted `^0.1.0` constraints resolve in-workspace).
 - The workspace root — `publish_to: none`.
 
 ### Rationale
@@ -39,11 +39,11 @@ All eight packages under `packages/` are intended for pub.dev publication:
 - Adapter `pubspec.yaml` files declare a **hosted** constraint on the
   Core: `local_remote_synchronization: ^0.1.0`.
 - No publishable package retains a `path:` or `git:` dependency.
-- Local monorepo development is unaffected: members of the Dart pub
-  workspace (`resolution: workspace`) resolve the hosted constraint to
-  the in-tree Core package automatically, and `melos bootstrap`
-  (`usePubspecOverrides: true`) additionally generates
-  `pubspec_overrides.yaml` for non-workspace flows.
+- Local monorepo development is unaffected: all workspace members declare
+  `resolution: workspace` and are listed in the root pub workspace, so the
+  Dart pub workspace resolver maps the hosted `^0.1.0` constraint to the
+  in-tree Core package automatically. No `pubspec_overrides.yaml` files
+  or Melos `usePubspecOverrides` setting are required or generated.
 
 ## Release order
 
