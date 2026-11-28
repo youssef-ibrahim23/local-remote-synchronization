@@ -62,6 +62,6 @@ melos:
       exec:
         command: dart pub publish --dry-run
         failFast: true
-      description: Dry-run publish check for the eight publishable packages.
       packageFilters:
-        includePrivatePackages: false
+        scope:
+          - "local_remote_*"
