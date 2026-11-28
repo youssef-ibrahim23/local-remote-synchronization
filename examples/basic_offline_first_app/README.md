@@ -147,44 +147,91 @@ There is **no automatic conflict resolution**.
 
 ## Firebase Project Setup
 
-The app requires a Firebase project with Cloud Firestore enabled. **No
-Firebase credentials or configuration files are committed to this
-repository.**
+**A Firebase project and valid platform configuration are a startup
+prerequisite for this reference app.** `AppInitializer.start()` calls
+`Firebase.initializeApp()` and then `FirebaseFirestore.instance` before the
+UI is shown; if Firebase initialization fails, startup fails and the app
+never reaches the local SQLite UI. Firebase initialization errors are not
+swallowed and there is no local-only fallback adapter.
+
+Once Firebase is initialized, the app remains fully usable **offline**:
+domain data and mutations live in local SQLite, internet connectivity is
+not required for local Todo CRUD, pending operations stay durable in the
+SQLite outbox, and remote synchronization resumes automatically when
+connectivity is restored.
 
 The `android/` and `ios/` directories currently contain only Flutter
-generated stubs — there is no platform project to attach configuration to
-yet. When you create the platform projects, use FlutterFire:
+generated stubs — there is no real platform project yet
+(`flutterfire configure` does **not** create platform projects). Complete
+the following steps once:
+
+### 1. Generate the platform projects
+
+From the example app directory, regenerate the missing Android/iOS
+scaffolding with the Flutter CLI:
 
 ```sh
-# 1. Install the FlutterFire CLI (one-time)
-dart pub global activate flutterfire_cli
-
-# 2. From the example app directory, log in and configure
 cd examples/basic_offline_first_app
+flutter create --platforms=android,ios .
+```
+
+This adds the real `android/app/build.gradle`, `AndroidManifest.xml`,
+Gradle wrapper, iOS `Podfile`/Xcode project, and bundle identifiers
+without touching `lib/` or `test/`.
+
+### 2. Install the FlutterFire CLI
+
+```sh
+dart pub global activate flutterfire_cli
+```
+
+### 3. Configure the Firebase project
+
+```sh
 flutterfire configure
 ```
 
-`flutterfire configure` will:
+The CLI will prompt you to log in, select or create a Firebase project,
+and register the Android and iOS applications. It then:
 
-- Create/select a Firebase project and register the Android/iOS apps.
-- Generate `lib/firebase_options.dart`.
-- Place `android/app/google-services.json` and
-  `ios/Runner/GoogleService-Info.plist` (both gitignored — never commit
-  them if they contain sensitive configuration; treat them as secrets for
-  production projects).
-- Update platform scaffolding.
+- Generates `lib/firebase_options.dart` (gitignored).
+- Writes `android/app/google-services.json` (gitignored).
+- Writes `ios/Runner/GoogleService-Info.plist` (gitignored).
 
-Then update `main.dart`/`AppInitializer` to use
-`Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)`
-instead of the default `Firebase.initializeApp()` — or keep the default
-call if you prefer native configuration files (`google-services.json` /
-`GoogleService-Info.plist` are picked up automatically by the Firebase
-SDKs once present).
+> All Firebase configuration files listed above are excluded via the
+> repository `.gitignore`. Do not commit them — they are project-specific
+> and may contain sensitive identifiers.
 
-> **Note**: `AppInitializer` calls `Firebase.initializeApp()` then
-> `FirebaseFirestore.instance` during `start()`. Both are injectable for
-> tests via the `initializeFirestore` constructor parameter, so unit and
-> integration tests never need a real Firebase project.
+### 4. Enable Cloud Firestore
+
+In the Firebase console, create a **Cloud Firestore** database (production
+mode) in your project and apply the Security Rules below.
+
+### 5. Verify native plugin setup
+
+After `flutter create` and `flutterfire configure`, run:
+
+```sh
+flutter pub get
+flutter analyze
+```
+
+Confirm that `firebase_core`, `cloud_firestore`, and the
+`FlutterFire` plugins resolve and that no platform errors appear. On iOS,
+`pod install` runs automatically on the first `flutter run`/`flutter build`.
+
+### 6. Initialize Firebase in code
+
+`AppInitializer` currently calls `Firebase.initializeApp()` with no
+options, which reads the native configuration files placed by
+`flutterfire configure`. If you prefer Dart-side configuration instead,
+generate `lib/firebase_options.dart` via `flutterfire configure` and pass
+`DefaultFirebaseOptions.currentPlatform` to `Firebase.initializeApp()` —
+note that file is gitignored, so each developer must generate their own.
+
+> **Testability**: `AppInitializer` accepts an `initializeFirestore`
+> parameter, so tests inject `FakeFirebaseFirestore` and never need a
+> real Firebase project, credentials, or network access.
 
 ---
 
@@ -218,16 +265,20 @@ For **local development only**, you may temporarily use
 
 ## Running the App
 
+**Prerequisite**: complete the [Firebase Project Setup](#firebase-project-setup)
+above — a configured Firebase project is required for the app to start.
+
 ```sh
 cd examples/basic_offline_first_app
 flutter pub get
 flutter run
 ```
 
-The app builds and runs its local-first UI without Firebase configured —
-local mutations persist to SQLite. Remote sync only succeeds once Firebase
-is initialized with a real project (see setup above). Until then, pushes
-will fail and remain queued in the durable outbox for retry.
+Once Firebase is initialized, the app works fully offline: Todos are read
+from and written to local SQLite, and pending outbox operations remain
+durable until connectivity is restored and `SyncEngine` pushes them to
+Firestore. Internet access is only needed at startup (Firebase
+initialization) and during sync cycles.
 
 ---
 
