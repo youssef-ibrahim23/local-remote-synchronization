@@ -56,7 +56,7 @@ local-remote-synchronization/
 │
 ├── scripts/                       Utility shell scripts
 │
-├── melos.yaml                     Monorepo management
+├── pubspec.yaml                  Workspace + Melos config
 ├── analysis_options.yaml          Shared strict lint rules
 ├── .gitignore
 ├── README.md

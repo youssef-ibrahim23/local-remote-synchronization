@@ -1,7 +1,7 @@
 # local_remote_synchronization
 
 [![pub.dev](https://img.shields.io/pub/v/local_remote_synchronization.svg)](https://pub.dev/packages/local_remote_synchronization)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 The **Core** package of the Local Remote Synchronization ecosystem.
 
@@ -9,13 +9,13 @@ This package contains **only** framework-agnostic abstractions and the
 push-only sync engine:
 
 - Contracts (interfaces) that adapter packages implement.
-- Typed models shared across the ecosystem.
-- The `SyncEngine` orchestration with retry and failure handling
-  (Phase 3.2 scope — see below).
+- Typed, immutable models shared across the ecosystem.
+- The `SyncEngine` orchestration: durable outbox draining, per-entity
+  ordering, retries, conflict reporting, and cycle reports.
 
-It has **zero** dependency on sqflite, Drift, Hive, Firebase, Supabase, REST clients,
-GraphQL clients, or any connectivity library. All integrations depend on this
-package, never the other way around.
+It has **zero** dependency on sqflite, Drift, Hive, Firebase, Supabase,
+REST clients, GraphQL clients, or any connectivity library. All
+integrations depend on this package, never the other way around.
 
 ---
 
@@ -25,89 +25,151 @@ package, never the other way around.
 lib/src/
 ├── contracts/      LocalStorageAdapter, RemoteSyncAdapter,
 │                   ConnectivityProvider, OutboxWriter
-├── models/         SyncOperation, LocalMutation, SyncResult
+├── models/         LocalMutation, SyncOperation, SyncResult
 │                   (SyncSuccess / SyncFailure / SyncConflict), SyncError
 ├── enums/          SyncOperationType, SyncOperationStatus, SyncErrorCode
 ├── engine/         SyncEngine, SyncEngineConfig, SyncCycleReport,
-│                   RetryPolicy, ExponentialBackoffRetryPolicy
-│                   (Phase 3.2 scope — see below)
-├── utils/          Internal helpers (deep immutability)
-└── core/, queue/, scheduler/, retry/, conflict/, exceptions/
-                   Reserved for later phases — currently empty
+│                   SyncConflictEvent, RetryPolicy,
+│                   ExponentialBackoffRetryPolicy
+└── utils/          Internal helpers (deep immutability)
 ```
 
 ---
 
-## Status
+## Contracts
 
-> 🚧 **In active development.** The public API is not yet stable.
-
-| Module | Status |
+| Contract | Role |
 |---|---|
-| Contracts | ✅ Implemented |
-| Models | ✅ Implemented |
-| Enums | ✅ Implemented |
-| Exceptions | 🗓 Planned |
-| Engine | 🚧 Phase 3.2 (retry & failure handling) |
-| Queue | 🗓 Planned |
-| Scheduler | 🗓 Planned |
-| Retry | ✅ Phase 3.2 (`RetryPolicy`) |
-| Conflict | 🗓 Planned |
+| `LocalStorageAdapter` | Durable outbox persistence: transactions, eligibility fetches, lifecycle transitions (`markInFlight`/`markSucceeded`/`markFailed`/`markDeadLetter`), crash recovery, pending-count stream. |
+| `OutboxWriter` | Enqueue a `LocalMutation` as a `SyncOperation` — used inside `runInTransaction` so domain writes and outbox entries commit atomically. |
+| `RemoteSyncAdapter` | Push a single `SyncOperation` and return a `SyncResult`. Implemented by the REST, Supabase, Firestore, and GraphQL adapter packages. |
+| `ConnectivityProvider` | `isConnected` snapshot plus `onConnectivityChanged` stream. |
+
+## Models
+
+- `LocalMutation` — an application-level change to persist locally.
+- `SyncOperation` — the durable outbox record pushed to the remote:
+  `operationId`, stable `idempotencyKey`, `entityType`/`entityId`,
+  `type` (`create`/`update`/`delete`), immutable `payload`/`metadata`,
+  lifecycle `status`, `attemptCount`, `sequenceNumber`, `nextRetryAt`,
+  and `lastError`.
+- `SyncResult` — sealed hierarchy: `SyncSuccess` (optional
+  `remoteVersion`, `serverTimestamp`, `syncedData`), `SyncConflict`
+  (required `remoteSnapshot`, optional `remoteVersion`), `SyncFailure`
+  (`SyncError`).
+- `SyncError` — structured `SyncErrorCode`, message, `isRetryable`,
+  optional `retryAfter`/`statusCode`, plus in-memory-only `cause` and
+  `stackTrace` (never serialized).
+
+All models are deeply immutable and support JSON round-trips.
 
 ---
 
-## SyncEngine (Phase 3.2)
+## SyncEngine
 
 `SyncEngine` orchestrates a **push-only** sync cycle over the durable
-outbox: it recovers stale `inFlight` operations on `start()`, monitors
-connectivity, fetches eligible operations in batches, claims them via
-`markInFlight`, pushes them through `RemoteSyncAdapter`, and applies the
-appropriate storage transition for each result. Each cycle produces
-exactly one immutable `SyncCycleReport`, available via `syncNow()` and
-the `reports` stream.
+outbox. It is pure Dart and owns no timers or platform scheduling.
 
 ```dart
 final engine = SyncEngine(
-  localStorage: myLocalStorageAdapter,
-  remoteSync: myRemoteSyncAdapter,
+  localStorage: myLocalStorageAdapter,   // sqflite / drift / hive
+  remoteSync: myRemoteSyncAdapter,       // rest / supabase / firestore / graphql
   connectivity: myConnectivityProvider,
   config: SyncEngineConfig(batchSize: 50, maxConcurrency: 5),
 );
 
-await engine.start();          // recovers inFlight ops, subscribes to connectivity
+await engine.start();          // startup recovery + connectivity monitoring
 final report = await engine.syncNow();
 await engine.dispose();
 ```
 
+### Lifecycle
+
+- `start()` — idempotent and safe for concurrent calls. On startup the
+  engine calls `recoverInFlightOperations()` once (operations stuck in
+  `inFlight` from a crash return to `pending`/`failed` per the storage
+  adapter), subscribes to `onConnectivityChanged` **before** sampling
+  `isConnected` (no transition is missed), then marks itself started and
+  optionally triggers an initial sync (`syncOnStart`, default `true`).
+- `syncNow()` — requires `start()` to have completed. Returns the
+  in-flight cycle's report if a cycle is already running
+  (**single-flight**: concurrent calls share one cycle — no overlapping
+  cycles, ever).
+- `dispose()` — idempotent; awaits startup/cycle completion, cancels the
+  connectivity subscription, and closes internal stream controllers. It
+  does **not** close the injected adapters — the application owns their
+  lifecycles. `start()`/`syncNow()` after dispose throw `StateError`.
+- `isRunning` reports whether the engine is started and not disposed.
+
+### Cycle behavior
+
+Each cycle produces exactly one immutable `SyncCycleReport`
+(`fetched`, `succeeded`, `failed`, `conflicted`, `deadLettered`,
+`storageErrors`, `cycleError`, `skippedOffline`, `isSuccess`),
+available via `syncNow()` and the `reports` broadcast stream.
+
+1. A single immutable eligibility cutoff is captured at cycle start;
+   every batch fetch uses it, so an operation whose retry becomes due
+   mid-cycle is not retried in that cycle.
+2. `fetchEligibleOperations(now:, limit:, preservePerEntityOrder: true)`
+   returns candidates; results are deduplicated by `operationId` and
+   previously attempted IDs are filtered out.
+3. Operations are grouped by entity and each group is sorted by
+   `(sequenceNumber ?? 0, createdAt, operationId)`; **only the earliest
+   operation per entity is selected** per pass — strict per-entity FIFO.
+4. Selected operations are claimed via `markInFlight` (all claims in a
+   concurrency chunk complete before any push starts) and pushed through
+   `RemoteSyncAdapter` with up to `maxConcurrency` in flight.
+5. When an entity's operation ends in a failure, conflict, dead-letter,
+   protocol violation, or unknown-state storage transition, that entity
+   is **blocked for the remainder of the cycle**; later operations for
+   the same entity wait for a subsequent cycle. Successful pushes do not
+   block the entity.
+
 ### Retry policy
 
-Failed pushes (`SyncFailure`, including unexpected push exceptions,
-which are wrapped as retryable failures) are handled by a `RetryPolicy`:
+`RetryPolicy` decides retry scheduling for `SyncFailure` results
+(including unexpected push exceptions, which are wrapped as retryable
+failures):
 
-- `shouldDeadLetter(attemptCount, error)` decides whether the operation
-  is dead-lettered. `attemptCount` is the number of **completed** push
-  attempts (`operation.attemptCount + 1`).
-- `computeDelay(attemptCount, error)` returns the delay before the next
-  attempt; the engine converts it to an absolute `nextRetryAt` using its
-  own clock and calls `markFailed`.
+- `shouldDeadLetter(attemptCount, error)` — `attemptCount` is the number
+  of **completed** push attempts (`operation.attemptCount + 1`).
+- `computeDelay(attemptCount, error)` — delay until the next attempt;
+  the engine converts it to an absolute `nextRetryAt` via its clock and
+  calls `markFailed`.
 
 When `retryPolicy` is omitted, `ExponentialBackoffRetryPolicy` is used:
 delay doubles per attempt from `initialDelay` (default 1s) up to
-`maxDelay` (default 5m) with ±`jitterFactor` (default 0.2) jitter, and an
+`maxDelay` (default 5m) with ±`jitterFactor` (default 0.2) jitter; an
 operation is dead-lettered when the error is non-retryable or
 `attemptCount >= maxAttempts` (default 10). `SyncError.retryAfter` is
 honored as a **minimum** delay and is never capped by `maxDelay`.
 
 Retries happen on **future sync cycles** — there is no timer or
 background scheduler; an operation becomes eligible again only when its
-`nextRetryAt` is due and a new cycle runs. Each cycle also uses a single
-fixed eligibility cutoff captured at cycle start, so an operation whose
-retry becomes due mid-cycle is not retried in that same cycle, and an
-operation is never pushed twice within one cycle.
+`nextRetryAt` is due and a new cycle runs (manually via `syncNow()`, on
+startup, or on connectivity restore when `syncOnConnectivityRestore` is
+enabled). `syncWhenOffline` (default `false`) controls whether cycles
+run while `isConnected` is `false`; offline cycles report
+`skippedOffline`.
 
-A mismatched `result.operationId` is treated as a non-retryable protocol
-violation and dead-lettered. `SyncConflict` results still abort the
-cycle — conflict handling arrives in a later phase.
+A `SyncResult` whose `operationId` does not match the pushed operation
+is a non-retryable protocol violation and is dead-lettered.
+
+### Conflicts
+
+A `SyncConflict` result is **not** retried. After `markDeadLetter`
+succeeds durably, the engine emits a `SyncConflictEvent` (the
+pre-transition `SyncOperation` snapshot plus the `SyncConflict`) on the
+`conflicts` broadcast stream and increments `conflicted`/`deadLettered`.
+
+The `conflicts` stream is an **ephemeral broadcast notification, not
+durable storage**: if no listener is attached when the event fires, it
+is lost; `remoteSnapshot` is not persisted separately. Events are
+delivered asynchronously — listeners should not assume delivery before
+`syncNow()`'s report completes. The Core provides **no** automatic
+conflict resolution or discard workflow; the application decides how to
+handle dead-lettered conflicts.
 
 ### Storage errors
 
@@ -115,14 +177,26 @@ cycle — conflict handling arrives in a later phase.
 operation-level: they increment `SyncCycleReport.storageErrors`, do not
 increment the corresponding outcome counter, and do not abort the cycle.
 Persisted state is unknown after such a failure. Cycle-level storage
-failures (`fetchEligibleOperations`, `markInFlight`) still set
-`cycleError` and abort. `SyncCycleReport.isSuccess` is `false` whenever
-`storageErrors > 0`.
+failures (`fetchEligibleOperations`, `markInFlight`) set `cycleError`
+and abort the cycle. `SyncCycleReport.isSuccess` is `false` whenever
+`storageErrors > 0` or `cycleError != null`.
 
-Phase 3.2 does **not** provide conflict detection or resolution,
-per-entity ordering guarantees beyond what the storage adapter's
-`preservePerEntityOrder` fetch option offers, pull synchronization, or
-background/OS-level scheduling.
+---
+
+## Delivery & idempotency guarantees
+
+- **Push-only.** No pull synchronization exists.
+- **At-least-once delivery.** A push may execute more than once (crash
+  after remote success but before local `markSucceeded`, retries, etc.).
+  **Exactly-once execution is not guaranteed** — the remote backend
+  must enforce idempotency, typically by deduplicating on
+  `SyncOperation.idempotencyKey`, which is stable across retries.
+- **No guaranteed background execution.** Cycles run when `syncNow()`
+  is called, on startup, or on connectivity restore — all in-process.
+  There is no WorkManager/BGTaskScheduler integration; OS-level
+  background scheduling is the application's responsibility.
+- **No automatic conflict resolution.** Conflicts are dead-lettered and
+  surfaced via `SyncConflictEvent`; resolution policy is application-owned.
 
 ---
 
@@ -151,4 +225,4 @@ instead.
 
 ## License
 
-MIT — see [LICENSE](../../LICENSE).
+MIT — see [LICENSE](LICENSE).

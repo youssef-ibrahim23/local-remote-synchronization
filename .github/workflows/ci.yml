@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Resolve the Dart pub workspace (all packages/* + examples/*).
+      - name: Resolve workspace dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --set-exit-if-changed packages examples
+
+      - name: Analyze workspace
+        run: dart analyze
+
+      - name: Test pure Dart packages
+        run: |
+          for pkg in local_remote_synchronization local_remote_drift \
+                     local_remote_hive local_remote_graphql; do
+            echo "==> dart test packages/$pkg"
+            (cd "packages/$pkg" && dart test)
+          done
+
+      - name: Test Flutter packages and example app
+        run: |
+          for pkg in local_remote_sqflite local_remote_rest \
+                     local_remote_supabase local_remote_firestore; do
+            echo "==> flutter test packages/$pkg"
+            (cd "packages/$pkg" && flutter test)
+          done
+          echo "==> flutter test examples/basic_offline_first_app"
+          (cd examples/basic_offline_first_app && flutter test)

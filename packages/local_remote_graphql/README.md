@@ -1,7 +1,7 @@
 # local_remote_graphql
 
 [![pub.dev](https://img.shields.io/pub/v/local_remote_graphql.svg)](https://pub.dev/packages/local_remote_graphql)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **GraphQL** implementation of `RemoteSyncAdapter` for the
 [local_remote_synchronization](../local_remote_synchronization) ecosystem.
@@ -329,4 +329,4 @@ required to run them.
 
 ## License
 
-MIT — see [LICENSE](../../LICENSE).
+MIT — see [LICENSE](LICENSE).

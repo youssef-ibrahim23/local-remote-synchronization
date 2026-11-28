@@ -134,7 +134,7 @@ local-remote-synchronization/
 │   ├── package_structure.md
 │   └── adapter_development.md
 ├── scripts/                            # Utility scripts
-├── melos.yaml                          # Monorepo management
+├── pubspec.yaml                       # Workspace + Melos config
 └── analysis_options.yaml               # Shared lint rules
 ```
 

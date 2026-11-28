@@ -1,5 +1,6 @@
 name: local_remote_synchronization_workspace
 publish_to: none
+repository: https://github.com/youssef-ibrahim23/local-remote-synchronization
 environment:
   sdk: ">=3.6.0 <4.0.0"
 workspace:
@@ -12,3 +13,51 @@ workspace:
   - packages/local_remote_rest
   - packages/local_remote_supabase
   - examples/basic_offline_first_app
+
+dev_dependencies:
+  melos: ^8.10.1
+
+melos:
+  sdkPath: auto
+  scripts:
+    analyze:
+      exec: dart analyze .
+      description: Run static analysis on all packages.
+
+    format:
+      exec: dart format . --set-exit-if-changed
+      description: Check formatting on all packages (fails on unformatted files).
+
+    format:fix:
+      exec: dart format .
+      description: Auto-format all Dart files in all packages.
+
+    test:
+      exec:
+        command: dart test
+        failFast: true
+      description: Run all tests across all pure Dart packages.
+      packageFilters:
+        flutter: false
+
+    test:flutter:
+      exec:
+        command: flutter test
+        failFast: true
+      description: Run Flutter tests across packages that require the Flutter SDK.
+      packageFilters:
+        flutter: true
+
+    coverage:
+      exec: dart test --coverage=coverage
+      description: Collect test coverage for all packages.
+      packageFilters:
+        flutter: false
+
+    clean:
+      exec: dart run build_runner clean
+      description: Clean generated files across all packages.
+
+    publish:dry:
+      exec: dart pub publish --dry-run
+      description: Dry-run publish check for all packages.

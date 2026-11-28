@@ -1,5 +1,8 @@
 # local_remote_drift
 
+[![pub.dev](https://img.shields.io/pub/v/local_remote_drift.svg)](https://pub.dev/packages/local_remote_drift)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A durable outbox adapter for the **local_remote_synchronization** core package, built on **Drift** (formerly Moor).
 
 ## What it provides
@@ -228,3 +231,9 @@ Follow the contribution guidelines in the root `CONTRIBUTING.md`.
 
 *This adapter is part of the **offline-first synchronization** ecosystem. See
 the core package README for the overall architecture.*
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

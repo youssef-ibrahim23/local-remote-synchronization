@@ -1,7 +1,7 @@
 # local_remote_rest
 
 [![pub.dev](https://img.shields.io/pub/v/local_remote_rest.svg)](https://pub.dev/packages/local_remote_rest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **HTTP REST** implementation of `RemoteSyncAdapter` for the
 [local_remote_synchronization](../local_remote_synchronization) ecosystem.
@@ -244,4 +244,4 @@ errors propagate rather than being disguised as network failures.
 
 ## License
 
-MIT — see [LICENSE](../../LICENSE).
+MIT — see [LICENSE](LICENSE).

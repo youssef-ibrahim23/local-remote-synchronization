@@ -1,7 +1,7 @@
 # local_remote_hive
 
 [![pub.dev](https://img.shields.io/pub/v/local_remote_hive.svg)](https://pub.dev/packages/local_remote_hive)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A durable outbox adapter for the **local_remote_synchronization** core package, built on **Hive**.
 
@@ -245,3 +245,9 @@ Follow the contribution guidelines in the root `CONTRIBUTING.md`.
 
 *This adapter is part of the **offline-first synchronization** ecosystem. See
 the core package README for the overall architecture.*
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

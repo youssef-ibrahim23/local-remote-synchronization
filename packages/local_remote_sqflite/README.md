@@ -1,6 +1,6 @@
 # local_remote_sqflite
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **Sqflite** implementation of `LocalStorageAdapter` for the
 [local_remote_synchronization](../local_remote_synchronization) ecosystem.
@@ -150,4 +150,4 @@ When `fetchEligibleOperations(..., preservePerEntityOrder: true)` is called:
 
 ## License
 
-MIT — see [LICENSE](../../LICENSE).
+MIT — see [LICENSE](LICENSE).
