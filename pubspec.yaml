@@ -2,7 +2,7 @@ name: local_remote_synchronization_workspace
 publish_to: none
 repository: https://github.com/youssef-ibrahim23/local-remote-synchronization
 environment:
-  sdk: ">=3.6.0 <4.0.0"
+  sdk: ">=3.9.0 <4.0.0"
 workspace:
   - packages/local_remote_synchronization
   - packages/local_remote_sqflite
@@ -64,4 +64,4 @@ melos:
         failFast: true
       description: Dry-run publish check for the eight publishable packages.
       packageFilters:
-        private: false
+        includePrivatePackages: false
