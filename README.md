@@ -87,7 +87,7 @@ the Core — never the other way around.
   - `local_remote_graphql`: Generic GraphQL mutation push adapter (`GraphQLRemoteSyncAdapter`, `GraphQLEntityConfig`).
 
 - **Reference Flutter application** (`examples/basic_offline_first_app`):
-  - Demonstrates local-first Todo CRUD with atomic Sqflite transactions (`TodoRepository`), `SyncEngine` lifecycle management (`AppInitializer`), `ConnectivityPlusProvider`, `RestRemoteSyncAdapter` configuration, manual `syncNow()`, and reactive sync status/error reporting.
+  - Demonstrates local-first Todo CRUD with atomic Sqflite transactions (`TodoRepository`), `SyncEngine` lifecycle management (`AppInitializer`), `ConnectivityPlusProvider`, Firebase-initialized `FirestoreRemoteSyncAdapter` configuration (`buildFirestoreAdapter`), manual `syncNow()`, and reactive sync status/error reporting.
 
 ### Out of Core Scope / Planned
 - Pull synchronization.
@@ -159,7 +159,7 @@ dart pub global activate melos
 melos bootstrap
 ```
 
-This resolves dependencies across all packages and links local path overrides.
+This resolves dependencies across all packages via the Dart pub workspace.
 
 ### Run analysis
 
