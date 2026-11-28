@@ -64,4 +64,4 @@ melos:
         failFast: true
       description: Dry-run publish check for the eight publishable packages.
       packageFilters:
-        private: false
+        includePrivatePackages: false
