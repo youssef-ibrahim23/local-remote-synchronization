@@ -8,7 +8,7 @@ Future<void> main() async {
   // in your application.
   final localStorage = MemoryLocalStorageAdapter();
   final connectivity = MemoryConnectivityProvider();
-  final remote = LoggingRemoteSyncAdapter();
+  final remote = SuccessfulExampleRemoteSyncAdapter();
 
   final engine = SyncEngine(
     localStorage: localStorage,
@@ -19,8 +19,8 @@ Future<void> main() async {
 
   // In a real app, perform the domain write and enqueue the mutation
   // in the same transaction using your local database adapter.
-  await localStorage.runInTransaction((outbox) {
-    return outbox.enqueue(
+  await localStorage.runInTransaction(
+    (outbox) => outbox.enqueue(
       LocalMutation(
         entityType: 'tasks',
         entityId: 'task-1',
@@ -30,15 +30,15 @@ Future<void> main() async {
           'completed': false,
         },
       ),
-    );
-  });
+    ),
+  );
 
   // Start connectivity monitoring, then manually run one sync cycle.
   await engine.start();
   final report = await engine.syncNow();
 
-  print('Synchronized: ${report.succeeded}');
-  print('Cycle successful: ${report.isSuccess}');
+  assert(report.succeeded == 1);
+  assert(report.isSuccess);
 
   await engine.dispose();
   await localStorage.dispose();
@@ -56,9 +56,8 @@ final class MemoryLocalStorageAdapter implements LocalStorageAdapter {
   @override
   Future<T> runInTransaction<T>(
     Future<T> Function(OutboxWriter outbox) action,
-  ) {
-    return action(_MemoryOutboxWriter(this));
-  }
+  ) =>
+      action(_MemoryOutboxWriter(this));
 
   @override
   Future<int> recoverInFlightOperations() async {
@@ -85,24 +84,21 @@ final class MemoryLocalStorageAdapter implements LocalStorageAdapter {
     final sorted = List<SyncOperation>.of(_operations)
       ..sort(_compareOperations);
 
-    final eligible = sorted
-        .where((operation) {
-          final isDue = operation.status == SyncOperationStatus.pending ||
-              (operation.status == SyncOperationStatus.failed &&
-                  operation.nextRetryAt != null &&
-                  !operation.nextRetryAt!.isAfter(now));
-          if (!isDue) return false;
+    final eligible = sorted.where((operation) {
+      final isDue = operation.status == SyncOperationStatus.pending ||
+          (operation.status == SyncOperationStatus.failed &&
+              operation.nextRetryAt != null &&
+              !operation.nextRetryAt!.isAfter(now));
+      if (!isDue) return false;
 
-          if (!preservePerEntityOrder) return true;
+      if (!preservePerEntityOrder) return true;
 
-          return !sorted.any((earlier) =>
-              earlier.entityType == operation.entityType &&
-              earlier.entityId == operation.entityId &&
-              _compareOperations(earlier, operation) < 0 &&
-              earlier.status != SyncOperationStatus.succeeded);
-        })
-        .take(limit)
-        .toList();
+      return !sorted.any((earlier) =>
+          earlier.entityType == operation.entityType &&
+          earlier.entityId == operation.entityId &&
+          _compareOperations(earlier, operation) < 0 &&
+          earlier.status != SyncOperationStatus.succeeded);
+    }).take(limit).toList();
 
     return eligible;
   }
@@ -215,24 +211,19 @@ final class _MemoryOutboxWriter implements OutboxWriter {
   }
 }
 
-/// A successful remote adapter that logs the operation instead of making
-/// a network request.
-final class LoggingRemoteSyncAdapter implements RemoteSyncAdapter {
+/// A successful remote adapter that simulates a server response without
+/// making a network request.
+final class SuccessfulExampleRemoteSyncAdapter implements RemoteSyncAdapter {
   @override
-  Future<SyncResult> push(SyncOperation operation) async {
-    print(
-      'Pushing ${operation.entityType}/${operation.entityId}: '
-      '${operation.payload}',
-    );
-    return SyncSuccess(
-      operationId: operation.operationId,
-      remoteVersion: 'example-v1',
-    );
-  }
+  Future<SyncResult> push(SyncOperation operation) async => SyncSuccess(
+        operationId: operation.operationId,
+        remoteVersion: 'example-v1',
+      );
 }
 
 final class MemoryConnectivityProvider implements ConnectivityProvider {
-  final StreamController<bool> _controller = StreamController<bool>.broadcast();
+  final StreamController<bool> _controller =
+      StreamController<bool>.broadcast();
 
   @override
   Future<bool> get isConnected async => true;
