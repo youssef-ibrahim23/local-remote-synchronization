@@ -17,4 +17,7 @@ enum SyncOperationStatus {
   /// Exhausted retries or encountered a non-retryable error; excluded from
   /// automatic synchronization.
   deadLetter,
+
+  /// Successfully synchronized and removed from the outbox.
+  succeeded,
 }

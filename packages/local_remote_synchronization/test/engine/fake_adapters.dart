@@ -84,6 +84,7 @@ final class FakeLocalStorageAdapter implements LocalStorageAdapter {
     final status = _statusOverrides[op.operationId] ?? op.status;
     switch (status) {
       case SyncOperationStatus.pending:
+        case SyncOperationStatus.succeeded:
         return true;
       case SyncOperationStatus.failed:
         final nextRetryAt =
