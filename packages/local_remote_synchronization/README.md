@@ -204,7 +204,7 @@ and abort the cycle. `SyncCycleReport.isSuccess` is `false` whenever
 
 ```yaml
 dependencies:
-  local_remote_synchronization: ^0.1.0
+  local_remote_synchronization: ^0.1.1
 ```
 
 For monorepo development, use a `path` dependency or `melos bootstrap`
