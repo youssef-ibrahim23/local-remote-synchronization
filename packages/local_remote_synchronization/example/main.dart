@@ -85,21 +85,24 @@ final class MemoryLocalStorageAdapter implements LocalStorageAdapter {
     final sorted = List<SyncOperation>.of(_operations)
       ..sort(_compareOperations);
 
-    final eligible = sorted.where((operation) {
-      final isDue = operation.status == SyncOperationStatus.pending ||
-          (operation.status == SyncOperationStatus.failed &&
-              operation.nextRetryAt != null &&
-              !operation.nextRetryAt!.isAfter(now));
-      if (!isDue) return false;
+    final eligible = sorted
+        .where((operation) {
+          final isDue = operation.status == SyncOperationStatus.pending ||
+              (operation.status == SyncOperationStatus.failed &&
+                  operation.nextRetryAt != null &&
+                  !operation.nextRetryAt!.isAfter(now));
+          if (!isDue) return false;
 
-      if (!preservePerEntityOrder) return true;
+          if (!preservePerEntityOrder) return true;
 
-      return !sorted.any((earlier) =>
-          earlier.entityType == operation.entityType &&
-          earlier.entityId == operation.entityId &&
-          _compareOperations(earlier, operation) < 0 &&
-          earlier.status != SyncOperationStatus.succeeded);
-    }).take(limit).toList();
+          return !sorted.any((earlier) =>
+              earlier.entityType == operation.entityType &&
+              earlier.entityId == operation.entityId &&
+              _compareOperations(earlier, operation) < 0 &&
+              earlier.status != SyncOperationStatus.succeeded);
+        })
+        .take(limit)
+        .toList();
 
     return eligible;
   }
@@ -229,8 +232,7 @@ final class LoggingRemoteSyncAdapter implements RemoteSyncAdapter {
 }
 
 final class MemoryConnectivityProvider implements ConnectivityProvider {
-  final StreamController<bool> _controller =
-      StreamController<bool>.broadcast();
+  final StreamController<bool> _controller = StreamController<bool>.broadcast();
 
   @override
   Future<bool> get isConnected async => true;
