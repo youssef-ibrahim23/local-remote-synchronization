@@ -83,6 +83,12 @@ final report = await engine.syncNow();
 await engine.dispose();
 ```
 
+A complete runnable example with small in-memory adapters is available in
+[`example/main.dart`](example/main.dart). It demonstrates the Core contracts
+without selecting a database or backend. The in-memory implementations are
+for demonstration only; use one of the durable local adapters and a real
+remote adapter in production.
+
 ### Lifecycle
 
 - `start()` — idempotent and safe for concurrent calls. On startup the
@@ -204,7 +210,7 @@ and abort the cycle. `SyncCycleReport.isSuccess` is `false` whenever
 
 ```yaml
 dependencies:
-  local_remote_synchronization: ^0.1.1
+  local_remote_synchronization: ^0.1.2
 ```
 
 For monorepo development, use a `path` dependency or `melos bootstrap`
@@ -241,7 +247,7 @@ You can combine one local storage adapter with one remote backend adapter. For e
 
 ```yaml
 dependencies:
-  local_remote_synchronization: ^0.1.1
+  local_remote_synchronization: ^0.1.2
   local_remote_sqflite: ^0.1.0
   local_remote_firestore: ^0.1.0
 ```
