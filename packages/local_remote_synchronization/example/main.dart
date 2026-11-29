@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:local_remote_synchronization/local_remote_synchronization.dart';
 
 Future<void> main() async {
