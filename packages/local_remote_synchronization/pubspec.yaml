@@ -3,7 +3,7 @@ description: >-
   Database-agnostic and backend-agnostic Offline-First synchronization core
   for Dart and Flutter. Provides contracts and models that adapter packages
   implement.
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/youssef-ibrahim23/local-remote-synchronization
 repository: https://github.com/youssef-ibrahim23/local-remote-synchronization
 issue_tracker: https://github.com/youssef-ibrahim23/local-remote-synchronization/issues
