@@ -212,6 +212,44 @@ instead.
 
 ---
 
+## Available Adapters
+
+The Core package provides the synchronization engine and shared contracts. It does not bundle concrete local database or remote backend integrations. Install the separate adapter packages that match your application.
+
+### Local Storage Adapters
+
+Choose **one** local storage adapter:
+
+| Storage | Package |
+|---|---|
+| Sqflite | [local_remote_sqflite](https://pub.dev/packages/local_remote_sqflite) |
+| Drift | [local_remote_drift](https://pub.dev/packages/local_remote_drift) |
+| Hive | [local_remote_hive](https://pub.dev/packages/local_remote_hive) |
+
+### Remote Backend Adapters
+
+Choose the remote backend adapter that matches your server:
+
+| Backend | Package |
+|---|---|
+| Supabase | [local_remote_supabase](https://pub.dev/packages/local_remote_supabase) |
+| REST API | [local_remote_rest](https://pub.dev/packages/local_remote_rest) |
+| Cloud Firestore | [local_remote_firestore](https://pub.dev/packages/local_remote_firestore) |
+| GraphQL | [local_remote_graphql](https://pub.dev/packages/local_remote_graphql) |
+
+You can combine one local storage adapter with one remote backend adapter. For example, to use Sqflite locally and Cloud Firestore remotely:
+
+```yaml
+dependencies:
+  local_remote_synchronization: ^0.1.1
+  local_remote_sqflite: ^0.1.0
+  local_remote_firestore: ^0.1.0
+```
+
+Each adapter is versioned and published independently. See its pub.dev page for setup instructions and configuration details.
+
+---
+
 ## Architectural Constraints
 
 1. The UI **must** read from local storage, not directly from the remote.
