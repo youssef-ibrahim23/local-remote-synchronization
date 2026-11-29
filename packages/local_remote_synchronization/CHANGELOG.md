@@ -1,5 +1,13 @@
 # Changelog — local_remote_synchronization
 
+## [0.1.2]
+
+### Documentation
+
+- Add a runnable, dependency-free Core example demonstrating mutation
+  enqueueing, engine startup, manual synchronization, and adapter contracts.
+- Update installation examples to the published Core version.
+
 ## [0.1.1]
 
 ### Documentation
