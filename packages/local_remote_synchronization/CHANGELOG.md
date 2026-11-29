@@ -1,5 +1,14 @@
 # Changelog — local_remote_synchronization
 
+## [0.1.1]
+
+### Documentation
+
+- Add a dedicated adapter directory with direct pub.dev links for all
+  supported local storage and remote backend packages.
+- Add an installation example showing how to combine the Core with
+  independently versioned local and remote adapters.
+
 ## [0.1.0]
 
 ### Added
